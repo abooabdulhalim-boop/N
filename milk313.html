@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="gu" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>દૂધ વ્યવસ્થાપન</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Arial,"Noto Sans Gujarati",sans-serif;
+background:#f3f7f5;
+color:#17352d
+}
+header{
+background:#176b3a;
+color:#fff;
+text-align:center;
+padding:18px
+}
+header h1{margin:0 0 5px}
+nav{
+display:flex;
+flex-wrap:wrap;
+gap:7px;
+justify-content:center;
+background:#fff;
+padding:10px;
+position:sticky;
+top:0;
+z-index:5;
+box-shadow:0 2px 6px #0002
+}
+nav button{
+border:0;
+border-radius:8px;
+padding:10px 13px;
+background:#e5f1eb;
+color:#176b3a;
+font-weight:bold
+}
+nav button.active{
+background:#176b3a;
+color:white
+}
+main{
+max-width:1100px;
+margin:auto;
+padding:15px
+}
+.page{display:none}
+.page.active{display:block}
+.card{
+background:white;
+border-radius:13px;
+padding:16px;
+margin-bottom:15px;
+box-shadow:0 2px 8px #0001
+}
+h2{
+color:#176b3a;
+margin-top:0
+}
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+gap:12px
+}
+label{
+font-weight:bold;
+font-size:14px
+}
+input,select,textarea{
+width:100%;
+padding:10px;
+margin-top:5px;
+border:1px solid #cbd8d3;
+border-radius:8px;
+font:inherit
+}
+button{cursor:pointer}
+.primary{
+background:#176b3a;
+color:white;
+border:0;
+border-radius:8px;
+padding:10px 15px;
+font-weight:bold
+}
+.gray{
+background:#666;
+color:white;
+border:0;
+border-radius:8px;
+padding:10px 15px
+}
+.danger{
+background:#c62828;
+color:white;
+border:0;
+border-radius:8px;
+padding:7px 10px
+}
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:12px;
+background:#fff
+}
+th,td{
+border-bottom:1px solid #ddd;
+padding:9px;
+text-align:center;
+font-size:13px
+}
+th{
+background:#eaf3ee;
+color:#176b3a
+}
+.milk-icon{
+font-size:48px;
+text-align:center
+}
+.summary{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px
+}
+.summary div{
+background:#eef7f2;
+border-radius:10px;
+padding:12px;
+text-align:center
+}
+.big{
+font-size:25px;
+font-weight:bold;
+color:#176b3a
+}
+.actions{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+margin-top:12px
+}
+.notice{
+background:#fff7d6;
+padding:10px;
+border-radius:8px
+}
+
+#authGate{max-width:480px;margin:24px auto;padding:18px;background:#fff;border-radius:14px;box-shadow:0 3px 14px #0002}
+#authGate h2{margin-bottom:8px}
+#appShell{display:none}
+.auth-tabs{display:flex;gap:8px;margin:12px 0}
+.auth-tabs button{flex:1}
+.auth-message{padding:10px;border-radius:8px;background:#fff7d6;margin-top:10px;white-space:pre-wrap}
+#adminPanel{display:none}
+.small-note{font-size:12px;color:#52665e;line-height:1.6}
+.user-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px;border-bottom:1px solid #ddd;flex-wrap:wrap}
+
+@media print{
+nav,.no-print{display:none!important}
+body{background:#fff}
+.page{display:none!important}
+#reports{display:block!important}
+.card{box-shadow:none}
+}
+</style>
+</head>
+
+<body>
+
+<section id="authGate">
+  <div class="milk-icon">🥛</div>
+  <h2>દૂધ વ્યવસ્થાપન — સુરક્ષિત પ્રવેશ</h2>
+  <p class="small-note">ફક્ત منتظم દ્વારા બનાવવામાં આવેલ એકાઉન્ટથી જ પ્રવેશ કરી શકાય છે.</p>
+  <div class="auth-tabs">
+    <button class="primary" id="showLoginBtn" type="button" style="width:100%">લૉગિન</button>
+  </div>
+  <div id="loginBox">
+    <label>ઈમેલ<input id="loginEmail" type="email" autocomplete="username" placeholder="ઈમેલ સરનામું"></label>
+    <label style="display:block;margin-top:10px">પાસવર્ડ<input id="loginPassword" type="password" autocomplete="current-password" placeholder="પાસવર્ડ"></label>
+    <button class="primary" id="loginBtn" style="width:100%;margin-top:14px" type="button">લૉગિન કરો</button>
+  </div>
+  <div id="authMessage" class="auth-message" role="status">Firebase સાથે જોડાણની રાહ જોઈ રહ્યું છે...</div>
+</section>
+
+<div id="appShell">
+<header>
+<div class="milk-icon">🥛</div>
+<h1>દૂધ વ્યવસ્થાપન</h1>
+<p>ગ્રાહક • ગાયનું દૂધ • ભેંસનું દૂધ • સવાર/સાંજ</p>
+<p id="currentUserInfo" style="font-size:11px;color:#e7f5ec;word-break:break-all;margin:6px 0 0"></p>
+</header>
+
+<nav class="no-print">
+
+<button class="active" onclick="showPage('home',this)">
+🏠 હોમ
+</button>
+
+<button onclick="showPage('customers',this)">
+👤 ગ્રાહકો
+</button>
+
+<button onclick="showPage('milk',this)">
+🥛 દૂધ નોંધ
+</button>
+
+<button onclick="showPage('payments',this)">
+💰 ચુકવણી
+</button>
+
+<button onclick="showPage('reports',this)">
+📊 રિપોર્ટ
+</button>
+
+<button onclick="showPage('dues',this)">
+💳 બાકી રિપોર્ટ
+</button>
+
+<button onclick="showPage('backup',this)">
+💾 બેકઅપ
+</button>
+<button id="adminNavBtn" style="display:none" onclick="showPage('admin',this)">👑 એડમિન</button>
+<button id="logoutBtn" class="gray" type="button">લૉગઆઉટ</button>
+
+</nav>
+
+<main>
+
+<!-- HOME -->
+
+<section id="home" class="page active">
+
+<div class="card">
+
+<h2>🥛 દૂધ વ્યવસ્થાપન</h2>
+
+<div class="summary">
+
+<div>
+ગ્રાહકો
+<div class="big" id="sCustomers">0</div>
+</div>
+
+<div>
+આજનું કુલ દૂધ
+<div class="big" id="sToday">0.00 L</div>
+</div>
+
+<div>
+આજની રકમ
+<div class="big">₹<span id="sMoney">0</span></div>
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>આ એપમાં</h2>
+
+<p>દરેક ગ્રાહક માટે સવાર અને સાંજનું દૂધ અલગથી નોંધો.</p>
+
+<p>🐄 ગાયનું દૂધ અને 🐃 ભેંસનું દૂધ અલગ રાખો.</p>
+
+<p>💾 ડેટા આપમેળે સેવ થાય છે.</p>
+
+<p>🔄 એક એન્ટ્રી સેવ કર્યા પછી બીજી એન્ટ્રી માટે Refresh કરવાની જરૂર નથી.</p>
+
+</div>
+
+</section>
+
+
+<!-- CUSTOMERS -->
+
+<section id="customers" class="page">
+
+<div class="card">
+
+<h2>👤 ગ્રાહક ઉમેરો</h2>
+
+<div class="grid">
+
+<label>
+ગ્રાહકનું નામ
+<input id="cName" placeholder="ગ્રાહકનું નામ">
+</label>
+
+<label>
+મોબાઇલ નંબર
+<input id="cPhone" inputmode="tel" placeholder="મોબાઇલ નંબર">
+</label>
+
+<label>
+સરનામું
+<input id="cAddress" placeholder="સરનામું">
+</label>
+
+</div>
+
+<div class="actions">
+
+<button class="primary" onclick="addCustomer()">
+ગ્રાહક સાચવો
+</button>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>ગ્રાહકોની યાદી</h2>
+
+<table>
+
+<thead>
+
+<tr>
+<th>નામ</th>
+<th>મોબાઇલ</th>
+<th>સરનામું</th>
+<th>ક્રિયા</th>
+</tr>
+
+</thead>
+
+<tbody id="customerTable"></tbody>
+
+</table>
+
+</div>
+
+</section>
+
+
+<!-- MILK -->
+
+<section id="milk" class="page">
+
+<div class="card">
+
+<h2>🥛 દૂધની નોંધ</h2>
+
+<div class="grid">
+
+<label>
+તારીખ
+<input id="mDate" type="date">
+</label>
+
+<label>
+ગ્રાહક
+<select id="mCustomer"></select>
+</label>
+
+<label>
+સમય
+
+<select id="mTime">
+
+<option value="સવાર">🌅 સવાર</option>
+<option value="સાંજ">🌆 સાંજ</option>
+
+</select>
+
+</label>
+
+<label>
+દૂધનો પ્રકાર
+
+<select id="mType">
+
+<option value="ગાય">🐄 ગાયનું દૂધ</option>
+<option value="ભેંસ">🐃 ભેંસનું દૂધ</option>
+
+</select>
+
+</label>
+
+<label>
+વાસણ
+
+<select id="mContainer">
+
+<option value="કેન">🥛 દૂધનો કેન</option>
+<option value="બાલ્ટી">🪣 બાલ્ટી</option>
+<option value="ડબ્બો">🥫 ડબ્બો</option>
+<option value="ગ્લાસ">🥛 ગ્લાસ</option>
+
+</select>
+
+</label>
+
+<label>
+જથ્થો (લિટર)
+<input id="mQty" type="number" step="0.01" min="0">
+</label>
+
+<label>
+દર (₹/લિટર)
+<input id="mRate" type="number" step="0.01" min="0">
+</label>
+
+</div>
+
+<div class="actions">
+
+<button class="primary" onclick="addMilk()">
+🥛 દૂધ સાચવો
+</button>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>દૂધની નોંધો</h2>
+
+<table>
+
+<thead>
+
+<tr>
+<th>તારીખ</th>
+<th>ગ્રાહક</th>
+<th>સમય</th>
+<th>પ્રકાર</th>
+<th>વાસણ</th>
+<th>લિટર</th>
+<th>રકમ</th>
+<th>ક્રિયા</th>
+</tr>
+
+</thead>
+
+<tbody id="milkTable"></tbody>
+
+</table>
+
+</div>
+
+</section>
+
+
+<!-- PAYMENT -->
+
+<section id="payments" class="page">
+
+<div class="card">
+
+<h2>💰 ચુકવણી</h2>
+
+<div class="grid">
+
+<label>
+તારીખ
+<input id="pDate" type="date">
+</label>
+
+<label>
+ગ્રાહક
+<select id="pCustomer"></select>
+</label>
+
+<label>
+રકમ (₹)
+<input id="pAmount" type="number" step="0.01">
+</label>
+
+<label>
+નોંધ
+<input id="pNote" placeholder="માસિક ચુકવણી">
+</label>
+
+</div>
+
+<div class="actions">
+
+<button class="primary" onclick="addPayment()">
+ચુકવણી સાચવો
+</button>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>ચુકવણીની યાદી</h2>
+
+<table>
+
+<thead>
+
+<tr>
+<th>તારીખ</th>
+<th>ગ્રાહક</th>
+<th>રકમ</th>
+<th>નોંધ</th>
+<th>ક્રિયા</th>
+</tr>
+
+</thead>
+
+<tbody id="paymentTable"></tbody>
+
+</table>
+
+</div>
+
+</section>
+
+
+<!-- REPORT -->
+
+<section id="reports" class="page">
+
+<div class="card no-print">
+
+<h2>📊 રિપોર્ટ</h2>
+
+<div class="grid">
+
+<label>
+શરૂ તારીખ
+<input id="rFrom" type="date">
+</label>
+
+<label>
+અંત તારીખ
+<input id="rTo" type="date">
+</label>
+
+<label>
+ગ્રાહક
+
+<select id="rCustomer">
+<option value="">બધા ગ્રાહકો</option>
+</select>
+
+</label>
+
+</div>
+
+<div class="actions">
+
+<button class="primary" onclick="makeReport()">
+રિપોર્ટ બનાવો
+</button>
+
+<button class="gray" onclick="shareReport()">
+📤 શેર કરો
+</button>
+
+<button class="gray" onclick="printCurrentReport()">
+🖨️ પ્રિન્ટ
+</button>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>દૂધ રિપોર્ટ</h2>
+
+<div id="reportBox"></div>
+
+</div>
+
+</section>
+
+
+<!-- DUES -->
+
+<section id="dues" class="page">
+
+<div class="card">
+
+<h2>💳 બાકી રિપોર્ટ</h2>
+
+<p class="notice">
+જે ગ્રાહકની દૂધની રકમમાંથી ચુકવણી બાદ રકમ બાકી હોય, તે અહીં દેખાશે.
+</p>
+
+<div class="actions">
+
+<button class="primary" onclick="renderDues()">
+🔄 બાકી રિપોર્ટ અપડેટ કરો
+</button>
+
+<button class="gray" onclick="printDues()">
+🖨️ પ્રિન્ટ
+</button>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>ગ્રાહક મુજબ બાકી રકમ</h2>
+
+<table>
+
+<thead>
+
+<tr>
+<th>ગ્રાહક</th>
+<th>કુલ દૂધની રકમ</th>
+<th>ચૂકવેલ રકમ</th>
+<th>બાકી રકમ</th>
+<th>ક્રિયા</th>
+</tr>
+
+</thead>
+
+<tbody id="duesTable"></tbody>
+
+</table>
+
+</div>
+
+</section>
+
+
+<!-- BACKUP -->
+
+<section id="backup" class="page">
+
+<div class="card">
+
+<h2>💾 સુરક્ષિત બેકઅપ અને પુનઃસ્થાપન</h2>
+
+<p class="notice">
+તમારો તમામ ગ્રાહક, દૂધ અને ચુકવણીનો ડેટા એક જ બેકઅપ ફાઇલમાં સુરક્ષિત કરી શકાય છે.
+</p>
+
+<div class="actions">
+
+<button class="primary" onclick="downloadBackup()">
+⬇️ બેકઅપ સાચવો
+</button>
+
+<button class="gray" onclick="document.getElementById('restoreFile').click()">
+⬆️ બેકઅપ પુનઃસ્થાપિત કરો
+</button>
+
+<button class="gray" onclick="printAllData()">
+🖨️ તમામ ડેટા પ્રિન્ટ
+</button>
+
+</div>
+
+<input
+id="restoreFile"
+type="file"
+accept=".json,application/json"
+style="display:none"
+onchange="restoreBackup(this)"
+>
+
+<p id="backupStatus" class="notice">
+ડેટા આપમેળે સેવ થાય છે.
+</p>
+
+</div>
+
+</section>
+
+<section id="admin" class="page">
+  <div class="card">
+    <h2>👑 એડમિન વ્યવસ્થાપન</h2>
+    <p class="notice">અહીંથી નોંધાયેલા વપરાશકર્તાઓને એડમિન અથવા સામાન્ય વપરાશકર્તા બનાવી શકાય છે.</p>
+    <p id="adminIdentity" class="small-note"></p>
+    <div class="card" style="background:#f4faf6;border:1px solid #d6e8dc">
+      <h3>➕ નવો વપરાશકર્તા બનાવો</h3>
+      <div class="grid">
+        <label>નામ<input id="adminNewName" autocomplete="off" placeholder="વપરાશકર્તાનું નામ"></label>
+        <label>ઈમેલ<input id="adminNewEmail" type="email" autocomplete="off" placeholder="ઈમેલ સરનામું"></label>
+        <label>પાસવર્ડ<input id="adminNewPassword" type="password" autocomplete="new-password" minlength="6" placeholder="ઓછામાં ઓછા 6 અક્ષર"></label>
+      </div>
+      <div class="actions"><button class="primary" id="adminCreateUserBtn" type="button">એકાઉન્ટ બનાવો</button></div>
+      <p id="adminCreateMessage" class="small-note" role="status">નવા એકાઉન્ટ ફક્ત એડમિન બનાવી શકે છે.</p>
+    </div>
+    <div id="userList"></div>
+    <button class="gray" type="button" id="refreshUsersBtn">યાદી ફરીથી લાવો</button>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+
+/* =========================
+   DATABASE
+========================= */
+
+const KEY="gujaratiMilkManagementV1";
+
+let db=loadDB();
+
+
+function $(id){
+return document.getElementById(id);
+}
+
+
+function loadDB(){
+
+try{
+
+let data=JSON.parse(
+localStorage.getItem(KEY) ||
+'{"customers":[],"milk":[],"payments":[]}'
+);
+
+return {
+
+customers:Array.isArray(data.customers)
+?data.customers:[],
+
+milk:Array.isArray(data.milk)
+?data.milk:[],
+
+payments:Array.isArray(data.payments)
+?data.payments:[]
+
+};
+
+}catch(e){
+
+return {
+customers:[],
+milk:[],
+payments:[]
+};
+
+}
+
+}
+
+
+/* =========================
+   DATE
+========================= */
+
+function today(){
+
+const d=new Date();
+
+const y=d.getFullYear();
+
+const m=String(
+d.getMonth()+1
+).padStart(2,"0");
+
+const day=String(
+d.getDate()
+).padStart(2,"0");
+
+return `${y}-${m}-${day}`;
+
+}
+
+
+/* DD/MM/YYYY */
+
+function formatDate(value){
+
+if(!value)return "-";
+
+const p=String(value).split("-");
+
+if(p.length===3){
+
+return `${p[2]}/${p[1]}/${p[0]}`;
+
+}
+
+return value;
+
+}
+
+
+/* =========================
+   SAVE
+========================= */
+
+function save(){
+
+localStorage.setItem(
+KEY,
+JSON.stringify(db)
+);
+
+localStorage.setItem(
+KEY+"_lastSaved",
+new Date().toISOString()
+);
+
+if(window.firebaseSave) window.firebaseSave(db);
+
+/*
+આ સૌથી મહત્વની વ્યવસ્થા છે:
+Save થયા પછી તરત જ આખું UI ફરીથી render થાય છે.
+તેથી Refresh કરવાની જરૂર નથી.
+*/
+
+render();
+
+renderDues();
+
+updateBackupStatus(
+"ડેટા આપમેળે સુરક્ષિત રીતે સેવ થયો."
+);
+
+}
+
+
+/* =========================
+   SECURITY HTML
+========================= */
+
+function esc(x){
+
+return String(x??"").replace(
+/[&<>"']/g,
+
+c=>({
+
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+
+}[c])
+
+);
+
+}
+
+
+/* =========================
+   PAGE
+========================= */
+
+function showPage(id,btn){
+
+document
+.querySelectorAll(".page")
+.forEach(x=>x.classList.remove("active"));
+
+$(id).classList.add("active");
+
+document
+.querySelectorAll("nav button")
+.forEach(x=>x.classList.remove("active"));
+
+if(btn)btn.classList.add("active");
+
+render();
+
+if(id==="dues"){
+renderDues();
+}
+
+}
+
+
+/* =========================
+   CUSTOMER
+========================= */
+
+function addCustomer(){
+
+let name=$("cName").value.trim();
+
+if(!name){
+
+alert("ગ્રાહકનું નામ લખો");
+
+return;
+
+}
+
+db.customers.push({
+
+id:Date.now().toString(),
+
+name:name,
+
+phone:$("cPhone").value.trim(),
+
+address:$("cAddress").value.trim()
+
+});
+
+$("cName").value="";
+$("cPhone").value="";
+$("cAddress").value="";
+
+save();
+
+alert("ગ્રાહક સફળતાપૂર્વક સાચવાઈ ગયો.");
+
+}
+
+
+function deleteCustomer(id){
+
+if(!confirm("આ ગ્રાહક કાઢી નાખવો છે?"))return;
+
+db.customers=db.customers.filter(
+x=>x.id!==id
+);
+
+save();
+
+}
+
+
+/* =========================
+   MILK
+========================= */
+
+function addMilk(){
+
+let customer=$("mCustomer").value;
+
+let qty=Number(
+$("mQty").value
+);
+
+let rate=Number(
+$("mRate").value
+);
+
+if(!customer){
+
+alert("ગ્રાહક પસંદ કરો");
+
+return;
+
+}
+
+if(!qty||qty<=0){
+
+alert("દૂધનો જથ્થો લખો");
+
+return;
+
+}
+
+if(!rate||rate<=0){
+
+alert("દર લખો");
+
+return;
+
+}
+
+db.milk.push({
+
+id:Date.now().toString(),
+
+date:$("mDate").value,
+
+customerId:customer,
+
+time:$("mTime").value,
+
+type:$("mType").value,
+
+container:$("mContainer").value,
+
+qty:qty,
+
+rate:rate,
+
+total:qty*rate
+
+});
+
+$("mQty").value="";
+
+save();
+
+alert("દૂધની નોંધ સફળતાપૂર્વક સાચવાઈ ગઈ.");
+
+}
+
+
+/* =========================
+   DELETE MILK
+========================= */
+
+function deleteMilk(id){
+
+if(!confirm("આ દૂધની નોંધ કાઢી નાખવી છે?"))
+return;
+
+db.milk=db.milk.filter(
+x=>x.id!==id
+);
+
+save();
+
+}
+
+
+/* =========================
+   PAYMENT
+========================= */
+
+function addPayment(){
+
+let customer=$("pCustomer").value;
+
+let amount=Number(
+$("pAmount").value
+);
+
+if(!customer){
+
+alert("ગ્રાહક પસંદ કરો");
+
+return;
+
+}
+
+if(!amount||amount<=0){
+
+alert("યોગ્ય રકમ લખો");
+
+return;
+
+}
+
+db.payments.push({
+
+id:Date.now().toString(),
+
+date:$("pDate").value,
+
+customerId:customer,
+
+amount:amount,
+
+note:$("pNote").value.trim()
+
+});
+
+$("pAmount").value="";
+$("pNote").value="";
+
+save();
+
+alert("ચુકવણી સફળતાપૂર્વક સાચવાઈ ગઈ.");
+
+}
+
+
+/* =========================
+   DELETE PAYMENT
+========================= */
+
+function deletePayment(id){
+
+if(!confirm("આ ચુકવણી કાઢી નાખવી છે?"))
+return;
+
+db.payments=db.payments.filter(
+x=>x.id!==id
+);
+
+save();
+
+}
+
+
+/* =========================
+   CUSTOMER NAME
+========================= */
+
+function cname(id){
+
+let c=db.customers.find(
+x=>x.id===id
+);
+
+return c?c.name:"-";
+
+}
+
+
+/* =========================
+   CUSTOMER SELECT
+========================= */
+
+function fillCustomers(){
+
+let opts=db.customers.map(
+
+c=>`
+<option value="${esc(c.id)}">
+${esc(c.name)}
+</option>
+`
+
+).join("");
+
+$("mCustomer").innerHTML=
+
+opts ||
+'<option value="">પહેલા ગ્રાહક ઉમેરો</option>';
+
+$("pCustomer").innerHTML=
+
+opts ||
+'<option value="">પહેલા ગ્રાહક ઉમેરો</option>';
+
+$("rCustomer").innerHTML=
+
+'<option value="">બધા ગ્રાહકો</option>'
++
+opts;
+
+}
+
+
+/* =========================
+   RENDER
+========================= */
+
+function render(){
+
+fillCustomers();
+
+
+/* CUSTOMERS */
+
+$("customerTable").innerHTML=
+
+db.customers.map(c=>`
+
+<tr>
+
+<td>${esc(c.name)}</td>
+
+<td>${esc(c.phone)}</td>
+
+<td>${esc(c.address)}</td>
+
+<td>
+
+<button
+class="gray"
+onclick="editCustomer('${c.id}')">
+
+✏️ ફેરફાર
+
+</button>
+
+<button
+class="danger"
+onclick="deleteCustomer('${c.id}')">
+
+કાઢો
+
+</button>
+
+</td>
+
+</tr>
+
+`).join("");
+
+
+/* MILK */
+
+$("milkTable").innerHTML=
+
+db.milk.slice().reverse().map(x=>`
+
+<tr>
+
+<td>${formatDate(x.date)}</td>
+
+<td>${esc(cname(x.customerId))}</td>
+
+<td>
+${x.time==="સવાર"
+?"🌅 સવાર"
+:"🌆 સાંજ"}
+</td>
+
+<td>
+${x.type==="ગાય"
+?"🐄 ગાય"
+:"🐃 ભેંસ"}
+</td>
+
+<td>
+
+${
+x.container==="કેન"?"🥛":
+x.container==="બાલ્ટી"?"🪣":
+x.container==="ડબ્બો"?"🥫":"🥛"
+}
+
+${x.container}
+
+</td>
+
+<td>
+${Number(x.qty).toFixed(2)}
+</td>
+
+<td>
+₹${Number(x.total).toFixed(2)}
+</td>
+
+<td>
+
+<button
+class="gray"
+onclick="editMilk('${x.id}')">
+
+✏️ ફેરફાર
+
+</button>
+
+<button
+class="danger"
+onclick="deleteMilk('${x.id}')">
+
+કાઢો
+
+</button>
+
+</td>
+
+</tr>
+
+`).join("");
+
+
+/* PAYMENT */
+
+$("paymentTable").innerHTML=
+
+db.payments.slice().reverse().map(x=>`
+
+<tr>
+
+<td>${formatDate(x.date)}</td>
+
+<td>${esc(cname(x.customerId))}</td>
+
+<td>
+₹${Number(x.amount).toFixed(2)}
+</td>
+
+<td>${esc(x.note)}</td>
+
+<td>
+
+<button
+class="gray"
+onclick="editPayment('${x.id}')">
+
+✏️ ફેરફાર
+
+</button>
+
+<button
+class="danger"
+onclick="deletePayment('${x.id}')">
+
+કાઢો
+
+</button>
+
+</td>
+
+</tr>
+
+`).join("");
+
+
+/* HOME */
+
+let tm=db.milk.filter(
+x=>x.date===today()
+);
+
+let q=tm.reduce(
+(a,x)=>a+Number(x.qty),0
+);
+
+let money=tm.reduce(
+(a,x)=>a+Number(x.total),0
+);
+
+$("sCustomers").textContent=
+db.customers.length;
+
+$("sToday").textContent=
+q.toFixed(2)+" L";
+
+$("sMoney").textContent=
+money.toFixed(0);
+
+}
+
+
+/* =========================
+   DUES
+========================= */
+
+function customerTotals(cid){
+
+let milkTotal=db.milk
+
+.filter(x=>x.customerId===cid)
+
+.reduce(
+(a,x)=>a+Number(x.total),0
+);
+
+
+let paidTotal=db.payments
+
+.filter(x=>x.customerId===cid)
+
+.reduce(
+(a,x)=>a+Number(x.amount),0
+);
+
+
+return {
+
+milkTotal:milkTotal,
+
+paidTotal:paidTotal,
+
+balance:Math.max(
+0,
+milkTotal-paidTotal
+)
+
+};
+
+}
+
+
+function renderDues(){
+
+let rows=db.customers
+
+.map(c=>({
+
+c:c,
+
+t:customerTotals(c.id)
+
+}))
+
+.filter(x=>x.t.balance>0);
+
+
+$("duesTable").innerHTML=
+
+rows.length
+
+?
+
+rows.map(x=>`
+
+<tr>
+
+<td>
+${esc(x.c.name)}
+</td>
+
+<td>
+₹${x.t.milkTotal.toFixed(2)}
+</td>
+
+<td>
+₹${x.t.paidTotal.toFixed(2)}
+</td>
+
+<td>
+<strong>
+₹${x.t.balance.toFixed(2)}
+</strong>
+</td>
+
+<td>
+
+<button
+class="primary"
+onclick="collectDue('${x.c.id}')">
+
+💰 રકમ જમા કરો
+
+</button>
+
+</td>
+
+</tr>
+
+`).join("")
+
+:
+
+`
+<tr>
+<td colspan="5">
+કોઈ ગ્રાહકની બાકી રકમ નથી.
+</td>
+</tr>
+`;
+
+}
+
+
+/* =========================
+   COLLECT DUE
+========================= */
+
+function collectDue(cid){
+
+let c=db.customers.find(
+x=>x.id===cid
+);
+
+if(!c)return;
+
+let t=customerTotals(cid);
+
+if(t.balance<=0){
+
+alert("આ ગ્રાહકની કોઈ બાકી રકમ નથી.");
+
+return;
+
+}
+
+let amount=prompt(
+
+c.name+
+" માટે બાકી રકમ ₹"+
+t.balance.toFixed(2)+
+" છે.\nજમા કરવાની રકમ લખો:",
+
+t.balance.toFixed(2)
+
+);
+
+if(amount===null)return;
+
+amount=Number(amount);
+
+if(!Number.isFinite(amount)||amount<=0){
+
+alert("યોગ્ય રકમ લખો.");
+
+return;
+
+}
+
+if(amount>t.balance){
+
+alert(
+"જમા રકમ બાકી રકમ કરતાં વધારે હોઈ શકતી નથી."
+);
+
+return;
+
+}
+
+let note=prompt(
+"નોંધ લખો:",
+"બાકી રકમ જમા"
+);
+
+if(note===null)return;
+
+db.payments.push({
+
+id:Date.now().toString(),
+
+date:today(),
+
+customerId:cid,
+
+amount:amount,
+
+note:note.trim()||"બાકી રકમ જમા"
+
+});
+
+save();
+
+alert(
+"રકમ સફળતાપૂર્વક જમા થઈ ગઈ."
+);
+
+}
+
+
+/* =========================
+   EDIT CUSTOMER
+========================= */
+
+function editCustomer(id){
+
+let c=db.customers.find(
+x=>x.id===id
+);
+
+if(!c)return;
+
+let name=prompt(
+"ગ્રાહકનું નામ:",
+c.name
+);
+
+if(name===null)return;
+
+if(!name.trim()){
+
+alert("નામ ખાલી રાખી શકાતું નથી.");
+
+return;
+
+}
+
+let phone=prompt(
+"મોબાઇલ નંબર:",
+c.phone||""
+);
+
+if(phone===null)return;
+
+let address=prompt(
+"સરનામું:",
+c.address||""
+);
+
+if(address===null)return;
+
+c.name=name.trim();
+
+c.phone=phone.trim();
+
+c.address=address.trim();
+
+save();
+
+}
+
+
+/* =========================
+   EDIT MILK
+========================= */
+
+function editMilk(id){
+
+let x=db.milk.find(
+v=>v.id===id
+);
+
+if(!x)return;
+
+let date=prompt(
+"તારીખ (DD/MM/YYYY):",
+formatDate(x.date)
+);
+
+if(date===null)return;
+
+let parts=date.trim().split("/");
+
+let iso=x.date;
+
+if(parts.length===3){
+
+iso=
+`${parts[2]}-${String(parts[1]).padStart(2,"0")}-${String(parts[0]).padStart(2,"0")}`;
+
+}
+
+let qty=Number(
+prompt(
+"જથ્થો (લિટર):",
+x.qty
+)
+);
+
+if(!Number.isFinite(qty)||qty<=0){
+
+alert("યોગ્ય જથ્થો લખો.");
+
+return;
+
+}
+
+let rate=Number(
+prompt(
+"દર (₹/લિટર):",
+x.rate
+)
+);
+
+if(!Number.isFinite(rate)||rate<=0){
+
+alert("યોગ્ય દર લખો.");
+
+return;
+
+}
+
+x.date=iso;
+
+x.qty=qty;
+
+x.rate=rate;
+
+x.total=qty*rate;
+
+save();
+
+}
+
+
+/* =========================
+   EDIT PAYMENT
+========================= */
+
+function editPayment(id){
+
+let x=db.payments.find(
+v=>v.id===id
+);
+
+if(!x)return;
+
+let date=prompt(
+"તારીખ (DD/MM/YYYY):",
+formatDate(x.date)
+);
+
+if(date===null)return;
+
+let parts=date.trim().split("/");
+
+let iso=x.date;
+
+if(parts.length===3){
+
+iso=
+`${parts[2]}-${String(parts[1]).padStart(2,"0")}-${String(parts[0]).padStart(2,"0")}`;
+
+}
+
+let amount=Number(
+prompt(
+"રકમ (₹):",
+x.amount
+)
+);
+
+if(!Number.isFinite(amount)||amount<=0){
+
+alert("યોગ્ય રકમ લખો.");
+
+return;
+
+}
+
+let note=prompt(
+"નોંધ:",
+x.note||""
+);
+
+if(note===null)return;
+
+x.date=iso;
+
+x.amount=amount;
+
+x.note=note.trim();
+
+save();
+
+}
+
+
+/* =========================
+   REPORT
+========================= */
+
+function makeReport(){
+
+let from=$("rFrom").value;
+
+let to=$("rTo").value;
+
+let cid=$("rCustomer").value;
+
+let rows=db.milk.filter(
+
+x=>
+
+(!from||x.date>=from)&&
+(!to||x.date<=to)&&
+(!cid||x.customerId===cid)
+
+);
+
+let total=rows.reduce(
+(a,x)=>a+Number(x.qty),0
+);
+
+let amount=rows.reduce(
+(a,x)=>a+Number(x.total),0
+);
+
+let cow=rows
+
+.filter(x=>x.type==="ગાય")
+
+.reduce(
+(a,x)=>a+Number(x.qty),0
+);
+
+let buffalo=rows
+
+.filter(x=>x.type==="ભેંસ")
+
+.reduce(
+(a,x)=>a+Number(x.qty),0
+);
+
+
+$("reportBox").innerHTML=`
+
+<div class="summary">
+
+<div>
+કુલ દૂધ
+<div class="big">
+${total.toFixed(2)} L
+</div>
+</div>
+
+<div>
+ગાયનું દૂધ
+<div class="big">
+${cow.toFixed(2)} L
+</div>
+</div>
+
+<div>
+ભેંસનું દૂધ
+<div class="big">
+${buffalo.toFixed(2)} L
+</div>
+</div>
+
+<div>
+કુલ રકમ
+<div class="big">
+₹${amount.toFixed(2)}
+</div>
+</div>
+
+</div>
+
+
+<table>
+
+<thead>
+
+<tr>
+<th>તારીખ</th>
+<th>ગ્રાહક</th>
+<th>સમય</th>
+<th>પ્રકાર</th>
+<th>વાસણ</th>
+<th>લિટર</th>
+<th>રકમ</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+${rows.map(x=>`
+
+<tr>
+
+<td>${formatDate(x.date)}</td>
+
+<td>${esc(cname(x.customerId))}</td>
+
+<td>${x.time}</td>
+
+<td>${x.type}</td>
+
+<td>${x.container}</td>
+
+<td>${Number(x.qty).toFixed(2)}</td>
+
+<td>₹${Number(x.total).toFixed(2)}</td>
+
+</tr>
+
+`).join("")}
+
+</tbody>
+
+</table>
+
+`;
+
+}
+
+
+/* =========================
+   SHARE
+========================= */
+
+function shareReport(){
+
+let from=$("rFrom").value;
+
+let to=$("rTo").value;
+
+let cid=$("rCustomer").value;
+
+if(cid){
+
+let c=db.customers.find(
+x=>x.id===cid
+);
+
+if(!c)return;
+
+let rows=db.milk.filter(
+
+x=>
+
+(!from||x.date>=from)&&
+(!to||x.date<=to)&&
+x.customerId===cid
+
+);
+
+let total=rows.reduce(
+(a,x)=>a+Number(x.total),0
+);
+
+let paid=db.payments
+
+.filter(
+
+p=>
+
+p.customerId===cid&&
+(!from||p.date>=from)&&
+(!to||p.date<=to)
+
+)
+
+.reduce(
+(a,p)=>a+Number(p.amount),0
+);
+
+let due=Math.max(
+0,
+total-paid
+);
+
+if(!c.phone){
+
+alert(
+"આ ગ્રાહકનો મોબાઇલ નંબર નોંધાયેલો નથી."
+);
+
+return;
+
+}
+
+let phone=c.phone.replace(
+/\D/g,""
+);
+
+if(phone.length===10)
+phone="91"+phone;
+
+let text=
+
+`દૂધ વ્યવસ્થાપન
+ગ્રાહક: ${c.name}
+કુલ રકમ: ₹${total.toFixed(2)}
+જમા રકમ: ₹${paid.toFixed(2)}
+બાકી રકમ: ₹${due.toFixed(2)}`;
+
+window.open(
+"https://wa.me/"+
+phone+
+"?text="+
+encodeURIComponent(text),
+"_blank"
+);
+
+return;
+
+}
+
+alert(
+"ગ્રાહક પસંદ કરીને શેર કરશો તો ગ્રાહકને WhatsApp દ્વારા મોકલી શકાય છે."
+);
+
+}
+
+
+/* =========================
+   BACKUP
+========================= */
+
+function downloadBackup(){
+
+const payload={
+
+app:"દૂધ વ્યવસ્થાપન",
+
+version:3,
+
+savedAt:new Date().toISOString(),
+
+data:db
+
+};
+
+const blob=new Blob(
+
+[
+JSON.stringify(
+payload,
+null,
+2
+)
+],
+
+{
+type:"application/json"
+}
+
+);
+
+const a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download=
+"દૂધ_વ્યવસ્થાપન_બેકઅપ_"+
+today()+
+".json";
+
+document.body.appendChild(a);
+
+a.click();
+
+a.remove();
+
+setTimeout(
+()=>URL.revokeObjectURL(a.href),
+1000
+);
+
+updateBackupStatus(
+"બેકઅપ ફાઇલ સફળતાપૂર્વક સાચવાઈ."
+);
+
+}
+
+
+/* =========================
+   RESTORE
+========================= */
+
+function restoreBackup(input){
+
+const file=
+input.files&&input.files[0];
+
+if(!file)return;
+
+const reader=
+new FileReader();
+
+reader.onload=function(){
+
+try{
+
+const obj=
+JSON.parse(reader.result);
+
+const data=
+obj.data||obj;
+
+if(
+
+!data||
+!Array.isArray(data.customers)||
+!Array.isArray(data.milk)||
+!Array.isArray(data.payments)
+
+){
+
+throw new Error("invalid");
+
+}
+
+if(!confirm(
+"જૂનો ડેટા બેકઅપના ડેટાથી બદલવો છે?"
+))return;
+
+db=data;
+
+save();
+
+alert(
+"બેકઅપ સફળતાપૂર્વક પુનઃસ્થાપિત થયો."
+);
+
+}catch(e){
+
+alert(
+"બેકઅપ ફાઇલ યોગ્ય નથી અથવા નુકસાનગ્રસ્ત છે."
+);
+
+}
+
+finally{
+
+input.value="";
+
+}
+
+};
+
+reader.readAsText(file);
+
+}
+
+
+/* =========================
+   BACKUP STATUS
+========================= */
+
+function updateBackupStatus(msg){
+
+let el=$("backupStatus");
+
+if(el)
+el.textContent=msg;
+
+}
+
+
+/* =========================
+   PRINT
+========================= */
+
+function printCurrentReport(){
+
+window.print();
+
+}
+
+
+function printDues(){
+
+let old=document.body.innerHTML;
+
+let table=$("duesTable").parentElement.parentElement.outerHTML;
+
+document.body.innerHTML=
+
+`
+
+<div style="padding:20px">
+
+<h2>💳 બાકી રિપોર્ટ</h2>
+
+${table}
+
+</div>
+
+`;
+
+window.print();
+
+document.body.innerHTML=old;
+
+location.reload();
+
+}
+
+
+/* =========================
+   PRINT ALL
+========================= */
+
+function printAllData(){
+
+let rows=db.milk.slice().reverse()
+
+.map(x=>`
+
+<tr>
+
+<td>${formatDate(x.date)}</td>
+
+<td>${esc(cname(x.customerId))}</td>
+
+<td>${x.time}</td>
+
+<td>${x.type}</td>
+
+<td>${x.container}</td>
+
+<td>${Number(x.qty).toFixed(2)}</td>
+
+<td>₹${Number(x.total).toFixed(2)}</td>
+
+</tr>
+
+`).join("");
+
+
+let old=document.body.innerHTML;
+
+document.body.innerHTML=`
+
+<div style="padding:20px">
+
+<h2>🥛 દૂધ વ્યવસ્થાપન — તમામ ડેટા</h2>
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>તારીખ</th>
+<th>ગ્રાહક</th>
+<th>સમય</th>
+<th>પ્રકાર</th>
+<th>વાસણ</th>
+<th>લિટર</th>
+<th>રકમ</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+${rows}
+
+</tbody>
+
+</table>
+
+</div>
+
+`;
+
+window.print();
+
+document.body.innerHTML=old;
+
+location.reload();
+
+}
+
+
+/* =========================
+   DEFAULT DATES
+========================= */
+
+function setDefaultDates(){
+
+$("mDate").value=today();
+
+$("pDate").value=today();
+
+$("rTo").value=today();
+
+let d=new Date();
+
+d.setDate(
+d.getDate()-29
+);
+
+$("rFrom").value=
+d.toISOString().slice(0,10);
+
+}
+
+
+/* =========================
+   START
+========================= */
+
+setDefaultDates();
+
+render();
+
+renderDues();
+
+// Firebase bridge: cloud snapshots update the existing app without losing its features.
+window.setMilkCloudData = function(data){
+  if(!data) return;
+  db={
+    customers:Array.isArray(data.customers)?data.customers:[],
+    milk:Array.isArray(data.milk)?data.milk:[],
+    payments:Array.isArray(data.payments)?data.payments:[]
+  };
+  localStorage.setItem(KEY,JSON.stringify(db));
+  render();
+  renderDues();
+};
+
+
+/*
+IMPORTANT:
+
+અહીં કોઈ PIN નથી.
+કોઈ login નથી.
+કોઈ password નથી.
+
+Save કર્યા પછી render() તરત ચાલે છે,
+એટલે બીજી entry માટે Refresh જરૂરી નથી.
+*/
+
+</script>
+
+
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, get, set, onValue, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBTckc7sbcLjeZEkigqgPM84O5C18Q1Wdg",
+  authDomain: "school-management-system-bcc11.firebaseapp.com",
+  databaseURL: "https://school-management-system-bcc11-default-rtdb.firebaseio.com",
+  projectId: "school-management-system-bcc11",
+  storageBucket: "school-management-system-bcc11.firebasestorage.app",
+  messagingSenderId: "810971362601",
+  appId: "1:810971362601:web:8b8dd7d26a2469659ef338"
+};
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const database = getDatabase(app);
+const functions = getFunctions(app, "us-central1");
+const createMilkUser = httpsCallable(functions, "createMilkUser");
+const dataRef = ref(database, "milkManagement/data");
+const profilesRef = ref(database, "milkManagement/profiles");
+const rolesRef = ref(database, "milkManagement/roles");
+let stopDataListener = null;
+let currentRole = "user";
+let isApplyingCloud = false;
+
+const byId = id => document.getElementById(id);
+const msg = text => { byId("authMessage").textContent = text; };
+const friendlyError = e => {
+  const codes = {
+    "auth/invalid-credential":"ઈમેલ અથવા પાસવર્ડ ખોટો છે.",
+    "auth/user-not-found":"આ ઈમેલનું એકાઉન્ટ મળ્યું નથી.",
+    "auth/wrong-password":"પાસવર્ડ ખોટો છે.",
+    "auth/email-already-in-use":"આ ઈમેલથી પહેલેથી એકાઉન્ટ બનાવેલું છે.",
+    "auth/weak-password":"પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.",
+    "auth/invalid-email":"યોગ્ય ઈમેલ સરનામું લખો.",
+    "auth/network-request-failed":"ઇન્ટરનેટ કનેક્શન તપાસો.",
+    "auth/too-many-requests":"ઘણા પ્રયાસ થયા છે. થોડા સમય પછી ફરી પ્રયાસ કરો."
+  };
+  return codes[e.code] || (e.message || "કામ પૂર્ણ થઈ શક્યું નથી.");
+};
+
+byId("showLoginBtn").onclick = () => { byId("loginBox").style.display="block"; };
+
+byId("loginBtn").onclick = async () => {
+  const email=byId("loginEmail").value.trim(), password=byId("loginPassword").value;
+  if(!email || !password) return msg("ઈમેલ અને પાસવર્ડ લખો.");
+  byId("loginBtn").disabled=true; msg("લૉગિન થઈ રહ્યું છે...");
+  try { await signInWithEmailAndPassword(auth,email,password); }
+  catch(e){ msg(friendlyError(e)); }
+  finally { byId("loginBtn").disabled=false; }
+};
+
+byId("adminCreateUserBtn").onclick = async () => {
+  if(currentRole !== "admin" || !auth.currentUser) return;
+  const name=byId("adminNewName").value.trim();
+  const email=byId("adminNewEmail").value.trim();
+  const password=byId("adminNewPassword").value;
+  const status=byId("adminCreateMessage");
+  if(!name || !email || !password) { status.textContent="નામ, ઈમેલ અને પાસવર્ડ ભરો."; return; }
+  if(password.length<6) { status.textContent="પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ."; return; }
+  const btn=byId("adminCreateUserBtn"); btn.disabled=true; status.textContent="એકાઉન્ટ બનાવાઈ રહ્યું છે...";
+  try {
+    const result=await createMilkUser({name,email,password});
+    status.textContent="એકાઉન્ટ સફળતાપૂર્વક બન્યું: "+(result.data.email||email);
+    byId("adminNewName").value=""; byId("adminNewEmail").value=""; byId("adminNewPassword").value="";
+    await loadUsers();
+  } catch(e) {
+    const code=e.code||"";
+    status.textContent=code.includes("permission-denied")?"ફક્ત એડમિન જ એકાઉન્ટ બનાવી શકે છે.":(e.message||"એકાઉન્ટ બનાવી શકાયું નથી.");
+  } finally { btn.disabled=false; }
+};
+
+byId("logoutBtn").onclick = () => signOut(auth);
+byId("refreshUsersBtn").onclick = loadUsers;
+
+window.firebaseSave = async data => {
+  if(!auth.currentUser || isApplyingCloud) return;
+  try { await set(dataRef, data); }
+  catch(e){ console.error(e); alert("Firebase માં ડેટા સેવ ન થયો. Database Rules અને ઇન્ટરનેટ તપાસો."); }
+};
+window.applyCloudMilkData = data => {
+  if(!data || !Array.isArray(data.customers) || !Array.isArray(data.milk) || !Array.isArray(data.payments)) return;
+  isApplyingCloud=true;
+  try {
+    // Existing app variables/functions remain intact; cloud data is applied through this bridge.
+    window.__milkCloudData = data;
+    localStorage.setItem("gujaratiMilkManagementV1", JSON.stringify(data));
+    location.reload();
+  } finally { isApplyingCloud=false; }
+};
+
+async function loadUsers(){
+  if(currentRole!=="admin") return;
+  const box=byId("userList"); box.textContent="વપરાશકર્તાઓ લાવવામાં આવી રહ્યા છે...";
+  try {
+    const [profilesSnap,rolesSnap]=await Promise.all([get(profilesRef),get(rolesRef)]);
+    const profiles=profilesSnap.val()||{}, roles=rolesSnap.val()||{};
+    const entries=Object.entries(profiles);
+    if(!entries.length){box.textContent="હજુ કોઈ વપરાશકર્તાની નોંધ નથી.";return;}
+    box.innerHTML=entries.map(([uid,p])=>{
+      const role=roles[uid]==="admin"?"admin":"user";
+      const safeName=String(p.name||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const safeEmail=String(p.email||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      return `<div class="user-row"><div><b>${safeName}</b><br><small>${safeEmail}</small><br><small>હાલનો અધિકાર: ${role==="admin"?"એડમિન":"સામાન્ય"}</small></div><button class="${role==="admin"?"danger":"primary"}" data-uid="${uid}" data-role="${role}">${role==="admin"?"એડમિન દૂર કરો":"એડમિન બનાવો"}</button></div>`;
+    }).join("");
+    box.querySelectorAll("button[data-uid]").forEach(btn=>btn.onclick=async()=>{
+      const uid=btn.dataset.uid, old=btn.dataset.role;
+      const next=old==="admin"?"user":"admin";
+      if(!confirm(`આ વપરાશકર્તાને ${next==="admin"?"એડમિન":"સામાન્ય વપરાશકર્તા"} બનાવવો છે?`))return;
+      try { await set(ref(database,`milkManagement/roles/${uid}`),next); await loadUsers(); }
+      catch(e){ alert("અધિકાર બદલાયો નથી. Firebase Database Rules તપાસો."); }
+    });
+  } catch(e){ box.textContent="વપરાશકર્તાઓ લાવી શકાયા નથી. Firebase Database Rules તપાસો."; }
+}
+
+onAuthStateChanged(auth, async user=>{
+  if(stopDataListener){stopDataListener();stopDataListener=null;}
+  if(!user){
+    byId("authGate").style.display="block"; byId("appShell").style.display="none";
+    byId("adminNavBtn").style.display="none"; currentRole="user"; msg("ફક્ત એડમિન દ્વારા બનાવવામાં આવેલ એકાઉન્ટથી પ્રવેશ કરો."); return;
+  }
+  try {
+    const roleSnap=await get(ref(database,`milkManagement/roles/${user.uid}`));
+    currentRole=roleSnap.val()==="admin"?"admin":"user";
+    const profileRef=ref(database,`milkManagement/profiles/${user.uid}`);
+    const profileSnap=await get(profileRef);
+    const profile=profileSnap.val()||{};
+    // Only admin or users explicitly created/approved by the admin may enter the app.
+    if(currentRole!=="admin" && profile.approved!==true) {
+      msg("આ એકાઉન્ટને હજી એડમિનની મંજૂરી મળી નથી. કૃપા કરીને એડમિનનો સંપર્ક કરો.");
+      await signOut(auth);
+      byId("authGate").style.display="block"; byId("appShell").style.display="none";
+      return;
+    }
+    if(profileSnap.exists()) await update(profileRef,{lastLoginAt:new Date().toISOString(),email:user.email||""}).catch(()=>{});
+    else if(currentRole==="admin") await set(profileRef,{name:user.displayName||user.email,email:user.email||"",approved:true,createdAt:new Date().toISOString(),lastLoginAt:new Date().toISOString()}).catch(()=>{});
+    byId("authGate").style.display="none"; byId("appShell").style.display="block";
+    byId("adminNavBtn").style.display=currentRole==="admin"?"inline-block":"none";
+    byId("adminIdentity").textContent=`લૉગિન: ${user.email} | UID: ${user.uid} | અધિકાર: ${currentRole}`;
+    byId("currentUserInfo").textContent=`લૉગિન: ${user.email} | UID: ${user.uid} | ${currentRole==="admin"?"એડમિન":"વપરાશકર્તા"}`;
+    const snap=await get(dataRef);
+    if(snap.exists()){
+      const cloud=snap.val();
+      if(cloud && Array.isArray(cloud.customers) && Array.isArray(cloud.milk) && Array.isArray(cloud.payments)){
+        localStorage.setItem("gujaratiMilkManagementV1",JSON.stringify(cloud));
+        // Existing classic script has already initialized; update its live data safely.
+        window.dispatchEvent(new CustomEvent("milk-cloud-loaded",{detail:cloud}));
+      }
+    } else {
+      const local=JSON.parse(localStorage.getItem("gujaratiMilkManagementV1")||'{"customers":[],"milk":[],"payments":[]}');
+      await set(dataRef,local);
+    }
+    stopDataListener=onValue(dataRef,s=>{
+      const cloud=s.val();
+      if(cloud && Array.isArray(cloud.customers) && Array.isArray(cloud.milk) && Array.isArray(cloud.payments)){
+        localStorage.setItem("gujaratiMilkManagementV1",JSON.stringify(cloud));
+        window.dispatchEvent(new CustomEvent("milk-cloud-loaded",{detail:cloud}));
+      }
+    },err=>console.error("Realtime Database listener:",err));
+    if(currentRole==="admin") await loadUsers();
+  } catch(e){
+    msg("Firebase સાથે જોડાણ નિષ્ફળ. Database Rules અને ઇન્ટરનેટ તપાસો. "+friendlyError(e));
+    byId("authGate").style.display="block"; byId("appShell").style.display="none";
+  }
+});
+
+// Bridge cloud updates into the existing non-module application variables.
+window.addEventListener("milk-cloud-loaded",event=>{
+  try {
+    const data=event.detail;
+    // Update the classic script's lexical db through its public setter.
+    if(window.setMilkCloudData) window.setMilkCloudData(data);
+    else {
+      localStorage.setItem("gujaratiMilkManagementV1",JSON.stringify(data));
+      location.reload();
+    }
+  } catch(e){console.error(e);}
+});
+</script>
+
+</body>
+</html>
