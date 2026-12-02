@@ -70,7 +70,7 @@ th{background:#eaf3ee;color:#176b3a}
 <button onclick="showPage('payments',this)">💰 ચુકવણી</button>
 <button onclick="showPage('reports',this)">📊 રિપોર્ટ</button>
 <button onclick="showPage('dues',this)">💳 બાકી રિપોર્ટ</button>
-<button id="adminNavButton" style="display:none" onclick="showPage('adminCreatePanel',this)">👤 વપરાશકર્તા બનાવો</button>
+<button id="adminNavButton" style="display:none" onclick="showPage('adminCreatePanel',this)">👤 منتظم: નવો صارف</button>
 <button id="logoutButton" class="danger" style="display:none" onclick="logoutUser()">🚪 લૉગઆઉટ</button>
 
 </nav>
@@ -187,13 +187,18 @@ th{background:#eaf3ee;color:#176b3a}
 </div>
 </section>
 
-<section id="adminCreatePanel" class="page"><div class="card">
-   <h3>➕ નવા صارف کا ખાતું بنائیں</h3>
-   <label>નવા વપરાશકર્તાનું ઈમેલ<input id="newUserEmail" type="email" placeholder="નવું ઈમેલ"></label>
-   <label>પાસવર્ડ<input id="newUserPassword" type="password" minlength="6" placeholder="ઓછામાં ઓછા 6 અક્ષર"></label>
-   <div class="actions"><button class="primary" onclick="createNewUser()">ખાતું બનાવો</button></div>
-   <p id="createMessage"></p>
-  </div></section>
+<section id="adminCreatePanel" class="page">
+ <div class="card">
+  <h2>👤 منتظم પેનલ — નવા વપરાશકર્તાનું ખાતું બનાવો</h2>
+  <p class="notice">આ સુવિધા માત્ર અધિકૃત منتظم માટે છે. અહીં બનાવેલા નવા વપરાશકર્તા પોતાના ઈમેલ અને પાસવર્ડથી અલગથી લૉગિન કરી શકશે.</p>
+  <div class="grid">
+   <label>નવા વપરાશકર્તાનું ઈમેલ<input id="newUserEmail" type="email" autocomplete="off" placeholder="નવું ઈમેલ દાખલ કરો"></label>
+   <label>નવો પાસવર્ડ<input id="newUserPassword" type="password" minlength="6" autocomplete="new-password" placeholder="ઓછામાં ઓછા 6 અક્ષર"></label>
+  </div>
+  <div class="actions"><button class="primary" onclick="createNewUser()">➕ નવું ખાતું બનાવો</button></div>
+  <p id="createMessage" role="status" aria-live="polite"></p>
+ </div>
+</section>
 </main>
 
 <script type="module">
@@ -211,7 +216,7 @@ const firebaseConfig = {
  appId: "1:529805951814:web:e2f2f9b79da36d225c1b47",
  measurementId: "G-LH2VFRMH9V"
 };
-const ADMIN_EMAIL = "abooabdulhalim@gmail.com";
+const ADMIN_EMAIL = "abhusufyan313@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
@@ -246,7 +251,7 @@ window.createNewUser=async function(){
     $('createMessage').textContent='ખાતું બનાવાઈ રહ્યું છે...';
     const credential=await createUserWithEmailAndPassword(secondaryAuth,email,password);
     await signOut(secondaryAuth);
-    $('createMessage').textContent='નવો વપરાશકર્તા સફળતાપૂર્વક બનાવાયો: '+credential.user.email;
+    $('createMessage').textContent='સફળતા! નવું ખાતું બનાવાયું: '+credential.user.email+' — હવે આ ઈમેલ અને પાસવર્ડથી લૉગિન કરી શકાય છે.';
     $('newUserEmail').value='';
     $('newUserPassword').value='';
   }catch(e){
