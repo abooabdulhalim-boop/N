@@ -261,14 +261,15 @@ window.createNewUser=async function(){
   try{
     $('createMessage').textContent='ખાતું બનાવાઈ રહ્યું છે...';
     const credential=await createUserWithEmailAndPassword(secondaryAuth,email,password);
-    // نئے صارف کا UID اور ای میل منتظم کے مرکزی سیشن سے ڈیٹابیس میں درج کریں۔
+    // منتظم کے اصل سیشن سے نئے صارف کا UID اور ای میل Database میں درج کریں۔
     await set(ref(database,'userAccounts/'+credential.user.uid),{
-      uid: credential.user.uid,
-      email: credential.user.email,
-      createdAt: new Date().toISOString()
+      uid:credential.user.uid,
+      email:credential.user.email,
+      createdAt:Date.now()
     });
     await signOut(secondaryAuth);
-    $('createMessage').textContent='સફળતા! નવું ખાતું અને તેની યાદી સફળતાપૂર્વક સાચવાઈ: '+credential.user.email+' — હવે આ ઈમેલ અને પાસવર્ડથી લૉગિન કરી શકાય છે.';
+    $('createMessage').textContent='સફળતા! નવું ખાતું બનાવાયું અને યાદીમાં محفوظ થયું: '+credential.user.email+' — હવે આ ઈમેલ અને પાસવર્ડથી લૉગિન કરી શકાય છે.';
+    if(typeof window.loadAdminUsers==='function') await window.loadAdminUsers();
     $('newUserEmail').value='';
     $('newUserPassword').value='';
   }catch(e){
@@ -288,7 +289,7 @@ window.loadAdminUsers=async function(){
   const snap=await get(ref(database,'userAccounts')), users=snap.val()||{};
   const arr=Object.values(users).filter(x=>x&&x.uid&&x.email);
   sel.innerHTML='<option value="">વપરાશકર્તા પસંદ કરો</option>'+arr.map(x=>`<option value="${esc(x.uid)}">${esc(x.email)}</option>`).join('');
-  msg.textContent=arr.length+' વપરાશકર્તા મળ્યા. જૂના ખાતા એકવાર લૉગિન કર્યા પછી યાદીમાં ઉમેરાશે.';
+  msg.textContent=arr.length+' વપરાશકર્તા મળ્યા.';
  }catch(e){msg.textContent='યાદી વાંચવામાં ભૂલ: '+e.message+' (Firebase Database Rules તપાસો)';}
 };
 window.viewAdminUserData=async function(){
@@ -373,12 +374,13 @@ onAuthStateChanged(auth, user=>{
  }
 
  const signedInUid=user.uid;
- // ہر صارف اپنے لاگ اِن پر اپنی ای میل/UID کی فہرست میں اندراج کرے؛ منتظم اسے دیکھ سکتا ہے۔
+ // દરેક صارف پہلی مرتبہ/اگلی مرتبہ لاگ اِن کرے تو اس کا اکاؤنٹ منتظم کی فہرست میں درج ہو۔
+ // Rules میں صارف کو صرف اپنے UID والے userAccounts ریکارڈ پر لکھنے کی اجازت ہونی چاہیے۔
  set(ref(database,'userAccounts/'+signedInUid),{
-   uid: signedInUid,
-   email: user.email || '',
-   lastLoginAt: new Date().toISOString()
- }).catch(e=>console.warn('User account index update:',e));
+   uid:signedInUid,
+   email:user.email||'',
+   lastLoginAt:Date.now()
+ }).catch(e=>console.error('User account registry save failed:',e));
  const dataRef=ref(database,'milkData/'+signedInUid);
  stopMilkDataListener=onValue(dataRef,snap=>{
    // જૂના accountનો મોડો callback નવા accountની screen/data ન બદલે.
