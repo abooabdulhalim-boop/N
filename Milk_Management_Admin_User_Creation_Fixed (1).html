@@ -198,13 +198,24 @@ th{background:#eaf3ee;color:#176b3a}
   <div class="actions"><button class="primary" onclick="createNewUser()">➕ નવું ખાતું બનાવો</button></div>
   <p id="createMessage" role="status" aria-live="polite"></p>
  </div>
+ <div class="card">
+  <h2>👥 વપરાશકર્તાના ખાતા અને ડેટા</h2>
+  <p class="notice">વપરાશકર્તા પસંદ કરીને તેનો ડેટા જોઈ શકો છો. પાસવર્ડ બદલવા માટે તેના ઈમેલ પર સુરક્ષિત રીસેટ લિંક મોકલાશે.</p>
+  <button class="primary" onclick="loadAdminUsers()">🔄 યાદી અપડેટ કરો</button>
+  <label>વપરાશકર્તા પસંદ કરો<select id="adminUserSelect" onchange="viewAdminUserData()"><option value="">વપરાશકર્તા પસંદ કરો</option></select></label>
+  <div class="actions">
+   <button class="primary" onclick="viewAdminUserData()">📊 ડેટા જુઓ</button>
+   <button class="gray" onclick="sendUserPasswordReset()">🔐 પાસવર્ડ બદલવાની લિંક મોકલો</button>
+  </div>
+  <p id="adminUserMessage" role="status" aria-live="polite"></p><div id="adminUserData"></div>
+ </div>
 </section>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyCWqnFJrFnNehV5irOM9dERJM5e2G8GV94",
@@ -262,6 +273,50 @@ window.createNewUser=async function(){
     $('createMessage').textContent='ભૂલ: '+msg;
   }
 };
+
+window.loadAdminUsers=async function(){
+ const msg=$('adminUserMessage'),sel=$('adminUserSelect');
+ if(!auth.currentUser||auth.currentUser.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){msg.textContent='માત્ર અધિકૃત સંચાલક માટે.';return;}
+ msg.textContent='યાદી લોડ થઈ રહી છે...';
+ try{
+  const snap=await get(ref(database,'userAccounts')), users=snap.val()||{};
+  const arr=Object.values(users).filter(x=>x&&x.uid&&x.email);
+  sel.innerHTML='<option value="">વપરાશકર્તા પસંદ કરો</option>'+arr.map(x=>`<option value="${esc(x.uid)}">${esc(x.email)}</option>`).join('');
+  msg.textContent=arr.length+' વપરાશકર્તા મળ્યા. જૂના ખાતા એકવાર લૉગિન કર્યા પછી યાદીમાં ઉમેરાશે.';
+ }catch(e){msg.textContent='યાદી વાંચવામાં ભૂલ: '+e.message+' (Firebase Database Rules તપાસો)';}
+};
+window.viewAdminUserData=async function(){
+ const uid=$('adminUserSelect').value,out=$('adminUserData'),msg=$('adminUserMessage');
+ if(!auth.currentUser||auth.currentUser.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){msg.textContent='માત્ર અધિકૃત સંચાલક માટે.';return;}
+ if(!uid){msg.textContent='વપરાશકર્તા પસંદ કરો.';out.innerHTML='';return;}
+ msg.textContent='ડેટા લોડ થઈ રહ્યો છે...';
+ try{
+  const snap=await get(ref(database,'milkData/'+uid)),d=snap.val()||{};
+  const cs=d.customers||[],ms=d.milk||[],ps=d.payments||[];
+  const cname=id=>(cs.find(c=>c.id===id)||{}).name||'-';
+  const sumMilk=ms.reduce((a,x)=>a+(+x.qty||0),0),sumMoney=ms.reduce((a,x)=>a+(+x.total||0),0),paid=ps.reduce((a,x)=>a+(+x.amount||0),0);
+  out.innerHTML=`<div class="summary">
+  <div>ગ્રાહકો<div class="big">${cs.length}</div></div><div>કુલ દૂધ<div class="big">${sumMilk.toFixed(2)} L</div></div>
+  <div>દૂધની રકમ<div class="big">₹${sumMoney.toFixed(2)}</div></div><div>ચૂકવેલ<div class="big">₹${paid.toFixed(2)}</div></div>
+  <div>બાકી<div class="big">₹${Math.max(0,sumMoney-paid).toFixed(2)}</div></div></div>
+  <h3>ગ્રાહકો</h3><table><thead><tr><th>નામ</th><th>મોબાઇલ</th><th>સરનામું</th></tr></thead><tbody>${cs.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td></tr>`).join('')||'<tr><td colspan="3">કોઈ ગ્રાહક નથી</td></tr>'}</tbody></table>
+  <h3>દૂધની નોંધો</h3><table><thead><tr><th>તારીખ</th><th>ગ્રાહક</th><th>સમય</th><th>પ્રકાર</th><th>લિટર</th><th>રકમ</th></tr></thead><tbody>${ms.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(cname(x.customerId))}</td><td>${esc(x.time)}</td><td>${esc(x.type)}</td><td>${(+x.qty||0).toFixed(2)}</td><td>₹${(+x.total||0).toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="6">કોઈ નોંધ નથી</td></tr>'}</tbody></table>
+  <h3>ચુકવણીઓ</h3><table><thead><tr><th>તારીખ</th><th>ગ્રાહક</th><th>રકમ</th><th>નોંધ</th></tr></thead><tbody>${ps.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(cname(x.customerId))}</td><td>₹${(+x.amount||0).toFixed(2)}</td><td>${esc(x.note)}</td></tr>`).join('')||'<tr><td colspan="4">કોઈ ચુકવણી નથી</td></tr>'}</tbody></table>`;
+  msg.textContent='વપરાશકર્તાનો ડેટા લોડ થઈ ગયો.';
+ }catch(e){msg.textContent='ડેટા વાંચી શકાયો નથી: '+e.message+' — Firebase Rules માં એડમિનને બધા milkData વાંચવાની મંજૂરી આપવી પડશે.';}
+};
+window.sendUserPasswordReset=async function(){
+ const uid=$('adminUserSelect').value,msg=$('adminUserMessage');
+ if(!auth.currentUser||auth.currentUser.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){msg.textContent='માત્ર અધિકૃત સંચાલક માટે.';return;}
+ if(!uid){msg.textContent='વપરાશકર્તા પસંદ કરો.';return;}
+ try{
+  const snap=await get(ref(database,'userAccounts/'+uid)),u=snap.val();
+  if(!u||!u.email){msg.textContent='વપરાશકર્તાનું ઈમેલ મળ્યું નથી.';return;}
+  await sendPasswordResetEmail(auth,u.email);
+  msg.textContent=u.email+' પર પાસવર્ડ બદલવાની લિંક મોકલી છે. તે લિંકથી નવો પાસવર્ડ સેટ થશે.';
+ }catch(e){msg.textContent='લિંક મોકલવામાં ભૂલ: '+e.message;}
+};
+
 window.logoutUser=async function(){
   if(!confirm('શું તમે લૉગઆઉટ કરવા માંગો છો?')) return;
   try{
