@@ -71,6 +71,7 @@ th{background:#eaf3ee;color:#176b3a}
 <button onclick="showPage('reports',this)">📊 રિપોર્ટ</button>
 <button onclick="showPage('dues',this)">💳 બાકી રિપોર્ટ</button>
 <button id="adminNavButton" style="display:none" onclick="showPage('adminCreatePanel',this)">👤 વપરાશકર્તા બનાવો</button>
+<button id="logoutButton" class="danger" style="display:none" onclick="logoutUser()">🚪 લૉગઆઉટ</button>
 
 </nav>
 
@@ -197,9 +198,8 @@ th{background:#eaf3ee;color:#176b3a}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyCWqnFJrFnNehV5irOM9dERJM5e2G8GV94",
@@ -215,8 +215,10 @@ const ADMIN_EMAIL = "abooabdulhalim@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
-const functions = getFunctions(app, "us-central1");
-const createAccountCallable = httpsCallable(functions, "adminCreateUser");
+// અલગ Firebase App નવા صارف کی رجسٹریشن کے لیے استعمال ہوتا ہے،
+ // تاکہ منتظم کا موجودہ لاگ اِن برقرار رہے۔
+const secondaryApp = initializeApp(firebaseConfig, "Secondary");
+const secondaryAuth = getAuth(secondaryApp);
 
 const KEY='gujaratiMilkManagementV1';
 let db={customers:[],milk:[],payments:[]};
@@ -232,19 +234,42 @@ window.loginUser=async function(){
  catch(e){setAuthMessage('લૉગિન નિષ્ફળ: '+e.message)}
 };
 window.createNewUser=async function(){
- const email=$('newUserEmail').value.trim(), password=$('newUserPassword').value;
- if(!auth.currentUser || auth.currentUser.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){ $('createMessage').textContent='માત્ર અધિકૃત સંચાલક જ નવું ખાતું બનાવી શકે છે.';return; }
- if(!email||password.length<6){$('createMessage').textContent='યોગ્ય ઈમેલ અને ઓછામાં ઓછા 6 અક્ષરનો પાસવર્ડ લખો.';return}
- try{
-  $('createMessage').textContent='ખાતું બનાવાઈ રહ્યું છે...';
-  const result=await createAccountCallable({email,password});
-  $('createMessage').textContent='નવો વપરાશકર્તા સફળતાપૂર્વક બનાવાયો: '+result.data.email;
-  $('newUserEmail').value='';$('newUserPassword').value='';
- }catch(e){$('createMessage').textContent='ભૂલ: '+(e.message||e);}
+  const email=$('newUserEmail').value.trim(), password=$('newUserPassword').value;
+  if(!auth.currentUser || !auth.currentUser.email || auth.currentUser.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+    $('createMessage').textContent='માત્ર અધિકૃત સંચાલક જ નવું ખાતું બનાવી શકે છે.';return;
+  }
+  if(!email || password.length<6){
+    $('createMessage').textContent='યોગ્ય ઈમેલ અને ઓછામાં ઓછા 6 અક્ષરનો પાસવર્ડ લખો.';return;
+  }
+  try{
+    $('createMessage').textContent='ખાતું બનાવાઈ રહ્યું છે...';
+    const credential=await createUserWithEmailAndPassword(secondaryAuth,email,password);
+    await signOut(secondaryAuth);
+    $('createMessage').textContent='નવો વપરાશકર્તા સફળતાપૂર્વક બનાવાયો: '+credential.user.email;
+    $('newUserEmail').value='';
+    $('newUserPassword').value='';
+  }catch(e){
+    let msg=e.message||String(e);
+    if(e.code==='auth/email-already-in-use') msg='આ ઈમેલથી પહેલેથી જ ખાતું બનાવેલું છે.';
+    else if(e.code==='auth/weak-password') msg='પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.';
+    else if(e.code==='auth/operation-not-allowed') msg='Firebase Console માં Email/Password લૉગિન સક્રિય કરો.';
+    $('createMessage').textContent='ભૂલ: '+msg;
+  }
 };
+window.logoutUser=async function(){
+  if(!confirm('શું તમે લૉગઆઉટ કરવા માંગો છો?')) return;
+  try{
+    await signOut(auth);
+    $('loginPassword').value='';
+    setAuthMessage('તમે સફળતાપૂર્વક લૉગઆઉટ થયા છો.',false);
+  }catch(e){
+    alert('લૉગઆઉટ કરવામાં ભૂલ: '+(e.message||e));
+  }
+};
+
 onAuthStateChanged(auth, user=>{
- if(!user){$('authGate').style.display='flex';$('adminCreatePanel').style.display='none';document.querySelector('header').style.display='none';document.querySelector('nav').style.display='none';document.querySelector('main').style.display='none';dbReady=false;return;}
- $('authGate').style.display='none';document.querySelector('header').style.display='';document.querySelector('nav').style.display='';document.querySelector('main').style.display='';
+ if(!user){$('authGate').style.display='flex';$('adminCreatePanel').style.display='none';$('adminNavButton').style.display='none';$('logoutButton').style.display='none';document.querySelector('header').style.display='none';document.querySelector('nav').style.display='none';document.querySelector('main').style.display='none';dbReady=false;return;}
+ $('authGate').style.display='none';$('logoutButton').style.display='inline-block';document.querySelector('header').style.display='';document.querySelector('nav').style.display='';document.querySelector('main').style.display='';
  // Account creation is shown only to the configured administrator.
  if(user.email && user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase()) {
    $('adminNavButton').style.display='inline-block';
