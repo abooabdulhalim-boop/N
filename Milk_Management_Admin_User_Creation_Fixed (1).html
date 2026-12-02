@@ -223,6 +223,7 @@ const secondaryAuth = getAuth(secondaryApp);
 const KEY='gujaratiMilkManagementV1';
 let db={customers:[],milk:[],payments:[]};
 let dbReady=false;
+let stopMilkDataListener=null;
 
 function $(id){return document.getElementById(id)}
 
@@ -259,6 +260,13 @@ window.createNewUser=async function(){
 window.logoutUser=async function(){
   if(!confirm('શું તમે લૉગઆઉટ કરવા માંગો છો?')) return;
   try{
+    // લૉગઆઉટ પહેલાં જૂના Firebase listenerને બંધ કરો,
+    // જેથી sign-out પછી permission_denied ભૂલ ન આવે.
+    dbReady=false;
+    if(stopMilkDataListener){
+      stopMilkDataListener();
+      stopMilkDataListener=null;
+    }
     await signOut(auth);
     $('loginPassword').value='';
     setAuthMessage('તમે સફળતાપૂર્વક લૉગઆઉટ થયા છો.',false);
@@ -268,26 +276,61 @@ window.logoutUser=async function(){
 };
 
 onAuthStateChanged(auth, user=>{
- if(!user){$('authGate').style.display='flex';$('adminCreatePanel').style.display='none';$('adminNavButton').style.display='none';$('logoutButton').style.display='none';document.querySelector('header').style.display='none';document.querySelector('nav').style.display='none';document.querySelector('main').style.display='none';dbReady=false;return;}
- $('authGate').style.display='none';$('logoutButton').style.display='inline-block';document.querySelector('header').style.display='';document.querySelector('nav').style.display='';document.querySelector('main').style.display='';
- // Account creation is shown only to the configured administrator.
- if(user.email && user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase()) {
-   $('adminNavButton').style.display='inline-block';
- } else {
-   $('adminNavButton').style.display='none';
-   if($('adminCreatePanel').classList.contains('active')) showPage('home',document.querySelector('nav button'));
+ // કોઈપણ 새 auth સ્થિતિ આવે ત્યારે અગાઉનો listener બંધ કરો.
+ if(stopMilkDataListener){
+   stopMilkDataListener();
+   stopMilkDataListener=null;
  }
- const dataRef=ref(database,'milkData/'+user.uid);
- onValue(dataRef,snap=>{
+ dbReady=false;
+
+ if(!user){
+   $('authGate').style.display='flex';
+   $('adminNavButton').style.display='none';
+   $('logoutButton').style.display='none';
+   document.querySelector('header').style.display='none';
+   document.querySelector('nav').style.display='none';
+   document.querySelector('main').style.display='none';
+   return;
+ }
+
+ $('authGate').style.display='none';
+ $('logoutButton').style.display='inline-block';
+ document.querySelector('header').style.display='';
+ document.querySelector('nav').style.display='';
+ document.querySelector('main').style.display='';
+
+ const isAdmin=!!(user.email && user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
+ $('adminNavButton').style.display=isAdmin?'inline-block':'none';
+ $('adminCreatePanel').style.display='';
+ if(!isAdmin && $('adminCreatePanel').classList.contains('active')){
+   showPage('home',document.querySelector('nav button'));
+ }
+
+ const signedInUid=user.uid;
+ const dataRef=ref(database,'milkData/'+signedInUid);
+ stopMilkDataListener=onValue(dataRef,snap=>{
+   // જૂના accountનો મોડો callback નવા accountની screen/data ન બદલે.
+   if(!auth.currentUser || auth.currentUser.uid!==signedInUid) return;
    const remote=snap.val();
-   if(remote){db={customers:remote.customers||[],milk:remote.milk||[],payments:remote.payments||[]};}
-   else {
-     try{const old=JSON.parse(localStorage.getItem(KEY)||'null'); if(old){db=old;}else{db={customers:[],milk:[],payments:[]};}}
-     catch(_){db={customers:[],milk:[],payments:[]};}
-     set(dataRef,db).catch(e=>console.error(e));
+   if(remote){
+     db={customers:remote.customers||[],milk:remote.milk||[],payments:remote.payments||[]};
+   }else{
+     try{
+       const old=JSON.parse(localStorage.getItem(KEY)||'null');
+       db=old||{customers:[],milk:[],payments:[]};
+     }catch(_){
+       db={customers:[],milk:[],payments:[]};
+     }
+     set(dataRef,db).catch(e=>console.error('Firebase initial save:',e));
    }
-   dbReady=true;render();renderDues();
- },err=>{alert('Firebase ડેટા વાંચવામાં ભૂલ: '+err.message);});
+   dbReady=true;
+   render();
+   renderDues();
+ },err=>{
+   if(!auth.currentUser || auth.currentUser.uid!==signedInUid) return;
+   dbReady=false;
+   alert('Firebase ડેટા વાંચવામાં ભૂલ: '+err.message);
+ });
 });
 
 function today(){return new Date().toISOString().slice(0,10)}
