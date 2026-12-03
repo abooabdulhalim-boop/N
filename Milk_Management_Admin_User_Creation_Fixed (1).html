@@ -32,6 +32,22 @@ th{background:#eaf3ee;color:#176b3a}
 .big{font-size:25px;font-weight:bold;color:#176b3a}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .notice{background:#fff7d6;padding:10px;border-radius:8px}
+
+/* Public introduction page shown before login */
+#publicLanding{min-height:100vh;background:linear-gradient(180deg,#eaf5ee 0%,#f5f8f6 100%);padding:24px 14px 40px}
+.landing-wrap{max-width:850px;margin:0 auto}
+.landing-hero{background:linear-gradient(135deg,#176b3a,#0d4d2a);color:#fff;border-radius:22px;padding:30px 20px;text-align:center;box-shadow:0 8px 24px #0002}
+.landing-hero .hero-icon{font-size:58px}
+.landing-hero h1{font-size:30px;margin:8px 0}
+.landing-hero p{font-size:17px;line-height:1.8;margin:8px 0}
+.landing-card{background:#fff;border-radius:16px;padding:20px;margin-top:16px;box-shadow:0 3px 12px #0000000d}
+.landing-card h2{margin-bottom:12px}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.feature{background:#eef7f2;border-radius:12px;padding:13px;text-align:center;font-weight:bold;line-height:1.6}
+.landing-cta{text-align:center;margin-top:20px}
+.landing-cta button{font-size:18px;padding:14px 28px}
+.landing-foot{text-align:center;color:#567267;font-size:13px;margin-top:18px;line-height:1.7}
+
 @media print{
  nav,.no-print,header .no-print{display:none!important}
  body{background:#fff}
@@ -45,13 +61,62 @@ th{background:#eaf3ee;color:#176b3a}
 <body>
 
 
-<div id="authGate" style="position:fixed;inset:0;background:linear-gradient(135deg,#176b3a,#0d4d2a);z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto">
+<section id="publicLanding">
+ <div class="landing-wrap">
+  <div class="landing-hero">
+   <div class="hero-icon">🥛</div>
+   <h1>દૂધ વ્યવસ્થાપન</h1>
+   <p>દૂધના વ્યવસાય માટે સરળ, વ્યવસ્થિત અને સુરક્ષિત હિસાબી વ્યવસ્થા</p>
+   <p>ગ્રાહકો, દૂધની નોંધ, ચુકવણી અને બાકી રકમનો સંપૂર્ણ હિસાબ એક જ જગ્યાએ.</p>
+  </div>
+  <div class="landing-card">
+   <h2>🌟 સોફ્ટવેરની વિશેષતાઓ</h2>
+   <div class="feature-grid">
+    <div class="feature">👥<br>ગ્રાહકોની યાદી અને વિગતો</div>
+    <div class="feature">🐄 🐃<br>ગાય અને ભેંસના દૂધનો અલગ હિસાબ</div>
+    <div class="feature">🌅 🌆<br>સવાર અને સાંજના દૂધની નોંધ</div>
+    <div class="feature">🥛<br>લિટર અને પ્રતિ લિટર દર પ્રમાણે ગણતરી</div>
+    <div class="feature">💰<br>ચુકવણીનો સંપૂર્ણ રેકોર્ડ</div>
+    <div class="feature">📊<br>તારીખ અને ગ્રાહક પ્રમાણે અહેવાલ</div>
+    <div class="feature">💳<br>ગ્રાહક પ્રમાણે બાકી રકમ</div>
+    <div class="feature">📤<br>WhatsApp પર અહેવાલ મોકલવાની સુવિધા</div>
+    <div class="feature">☁️<br>Firebase દ્વારા ઓનલાઇન ડેટા સંગ્રહ</div>
+    <div class="feature">🔐<br>દરેક વપરાશકર્તા માટે અલગ ઈમેલ અને પાસવર્ડ</div>
+   </div>
+  </div>
+  <div class="landing-card">
+   <h2>📌 ઉપયોગ કરવાની રીત</h2>
+   <p>1. ગ્રાહકનું નામ અને વિગતો ઉમેરો.</p>
+   <p>2. દરરોજ સવાર અને સાંજના દૂધની નોંધ કરો.</p>
+   <p>3. ચુકવણી દાખલ કરો અને બાકી રકમ તપાસો.</p>
+   <p>4. જરૂરી સમયગાળાનો અહેવાલ બનાવો અને શેર કરો.</p>
+  </div>
+  <div class="landing-card">
+   <h2>💳 સભ્યપદ અને ઉપયોગ</h2>
+   <p>દરેક વપરાશકર્તા માટે અલગ લૉગિન અને અલગ ડેટાની વ્યવસ્થા છે. સભ્યપદની ફી અને સમયગાળો સંચાલક નક્કી કરે છે. ચુકવણીની પુષ્ટિ થયા પછી સંચાલક સભ્યપદ સક્રિય કરે છે અથવા તેની મુદત વધારે છે.</p>
+   <p class="notice">નવું ખાતું મેળવવા અથવા સભ્યપદની માહિતી માટે સંચાલકનો સંપર્ક કરો.</p>
+  </div>
+  <div class="landing-card" style="text-align:center">
+   <h2>📞 સંપર્ક માટે</h2>
+   <p style="font-size:20px;font-weight:bold;margin:8px 0">સંચાલક: અબદુસ સલામ નુરી</p>
+   <p style="font-size:19px;font-weight:bold;margin:8px 0">M: 9429820648</p>
+   <a href="https://wa.me/919429820648" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:#176b3a;color:white;text-decoration:none;padding:11px 20px;border-radius:9px;font-weight:bold">WhatsApp પર સંપર્ક કરો</a>
+  </div>
+  <div class="landing-cta">
+   <button class="primary" onclick="openLogin()">🔐 લૉગિન કરીને ઉપયોગ શરૂ કરો</button>
+  </div>
+  <div class="landing-foot">દૂધ વ્યવસ્થાપન • સરળ હિસાબ • વ્યવસ્થિત વ્યવસાય<br>આ સોફ્ટવેરનો ઉપયોગ કરવા માટે સક્રિય સભ્યપદ જરૂરી છે.</div>
+ </div>
+</section>
+
+<div id="authGate" style="position:fixed;inset:0;background:linear-gradient(135deg,#176b3a,#0d4d2a);z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;overflow:auto">
  <div style="background:white;width:min(440px,100%);padding:24px;border-radius:18px;box-shadow:0 10px 35px #0004">
   <div style="font-size:42px;text-align:center">🥛</div><h2 style="text-align:center">દૂધ વ્યવસ્થાપન</h2>
   <p style="text-align:center">Firebase દ્વારા સુરક્ષિત લૉગિન</p>
   <label>ઈમેલ<input id="loginEmail" type="email" autocomplete="username" placeholder="તમારું ઈમેલ"></label>
   <label>પાસવર્ડ<input id="loginPassword" type="password" autocomplete="current-password" placeholder="પાસવર્ડ"></label>
   <div class="actions"><button class="primary" style="flex:1" onclick="loginUser()">લૉગિન</button></div>
+  <div style="text-align:center;margin-top:10px"><button class="gray" onclick="closeLogin()">મુખ્ય પેજ પર પાછા જાઓ</button></div>
   <p id="authMessage" style="color:#b3261e;text-align:center"></p>
 
  </div>
@@ -256,6 +321,17 @@ let stopMilkDataListener=null;
 function $(id){return document.getElementById(id)}
 
 function setAuthMessage(msg,isError=true){$('authMessage').textContent=msg;$('authMessage').style.color=isError?'#b3261e':'#176b3a'}
+window.openLogin=function(){
+ $('publicLanding').style.display='none';
+ $('authGate').style.display='flex';
+ $('authMessage').textContent='';
+};
+window.closeLogin=function(){
+ $('authGate').style.display='none';
+ $('publicLanding').style.display='block';
+ $('authMessage').textContent='';
+};
+
 window.loginUser=async function(){
  const email=$('loginEmail').value.trim(), password=$('loginPassword').value;
  if(!email||!password){setAuthMessage('ઈમેલ અને પાસવર્ડ દાખલ કરો');return}
@@ -395,7 +471,8 @@ onAuthStateChanged(auth, async user=>{
  dbReady=false;
 
  if(!user){
-   $('authGate').style.display='flex';
+   $('authGate').style.display='none';
+   $('publicLanding').style.display='block';
    $('adminNavButton').style.display='none';
    $('logoutButton').style.display='none';
    document.querySelector('header').style.display='none';
@@ -405,6 +482,7 @@ onAuthStateChanged(auth, async user=>{
  }
 
  $('authGate').style.display='none';
+ $('publicLanding').style.display='none';
  $('logoutButton').style.display='inline-block';
  document.querySelector('header').style.display='';
  document.querySelector('nav').style.display='';
@@ -416,12 +494,13 @@ onAuthStateChanged(auth, async user=>{
    const subSnap=await get(ref(database,'subscriptions/'+user.uid)),sub=subSnap.val();
    if(!auth.currentUser||auth.currentUser.uid!==user.uid)return;
    if(!sub||sub.active!==true||Number(sub.expiresAt||0)<=Date.now()){
+    $('publicLanding').style.display='none';
     $('authGate').style.display='flex';
     $('authMessage').textContent='તમારું સભ્યપદ સક્રિય નથી અથવા સમય પૂર્ણ થયો છે. કૃપા કરીને સંચાલકનો સંપર્ક કરો.';
     $('loginEmail').value=user.email||'';
     await signOut(auth);return;
    }
-  }catch(e){$('authGate').style.display='flex';$('authMessage').textContent='સભ્યપદ તપાસી શકાયું નથી: '+e.message;await signOut(auth);return;}
+  }catch(e){$('publicLanding').style.display='none';$('authGate').style.display='flex';$('authMessage').textContent='સભ્યપદ તપાસી શકાયું નથી: '+e.message;await signOut(auth);return;}
  }
  $('adminNavButton').style.display=isAdmin?'inline-block':'none';
  $('adminCreatePanel').style.display='';
