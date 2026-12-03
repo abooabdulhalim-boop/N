@@ -209,6 +209,18 @@ th{background:#eaf3ee;color:#176b3a}
   </div>
   <p id="adminUserMessage" role="status" aria-live="polite"></p><div id="adminUserData"></div>
  </div>
+  <div class="card">
+   <h2>💳 વપરાશકર્તાની સભ્યપદ / સબ્સ્ક્રિપ્શન</h2>
+   <p class="notice">UPI / Google Pay / PhonePe દ્વારા ચુકવણી મળ્યા પછી અહીં સભ્યપદ સક્રિય અથવા વધારો.</p>
+   <div class="grid">
+    <label>સમયગાળો<select id="subPlan"><option value="30">1 મહિનો</option><option value="180">6 મહિના</option><option value="365">1 વર્ષ</option></select></label>
+    <label>વસૂલ કરેલી રકમ (₹)<input id="subAmount" type="number" min="0" step="0.01" placeholder="199"></label>
+    <label>ચુકવણી પદ્ધતિ<select id="subMethod"><option>UPI</option><option>Google Pay</option><option>PhonePe</option><option>રોકડ</option><option>અન્ય</option></select></label>
+    <label>ચુકવણી નોંધ / ટ્રાન્ઝેક્શન ID<input id="subNote" placeholder="ચુકવણીની વિગતો"></label>
+   </div>
+   <div class="actions"><button class="primary" onclick="extendSubscription()">✅ સભ્યપદ સક્રિય કરો / વધારો</button><button class="gray" onclick="deactivateSubscription()">⛔ સભ્યપદ બંધ કરો</button></div>
+   <p id="subMessage" role="status" aria-live="polite"></p><div id="subscriptionInfo"></div>
+  </div>
 </section>
 </main>
 
@@ -281,6 +293,36 @@ window.createNewUser=async function(){
   }
 };
 
+function isAdminUser(){return !!(auth.currentUser && auth.currentUser.email && auth.currentUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase())}
+function showSubscriptionInfo(sub){
+ const box=$('subscriptionInfo');
+ if(!box)return;
+ if(!sub){box.innerHTML='<p class="notice">આ વપરાશકર્તાનું સભ્યપદ હજી સક્રિય કરાયું નથી.</p>';return;}
+ const exp=sub.expiresAt?new Date(sub.expiresAt).toLocaleDateString('gu-IN'):'—';
+ const active=!!sub.active && Number(sub.expiresAt||0)>Date.now();
+ box.innerHTML=`<div class="summary"><div>સ્થિતિ<div class="big">${active?'સક્રિય':'સમાપ્ત / બંધ'}</div></div><div>સમાપ્તિ તારીખ<div class="big">${exp}</div></div><div>છેલ્લી ચુકવણી<div class="big">₹${Number(sub.lastAmount||0).toFixed(2)}</div></div></div>`;
+}
+window.extendSubscription=async function(){
+ if(!isAdminUser()){$('subMessage').textContent='માત્ર અધિકૃત સંચાલક માટે.';return;}
+ const uid=$('adminUserSelect').value,days=Number($('subPlan').value),amount=Number($('subAmount').value||0);
+ if(!uid){$('subMessage').textContent='પહેલા વપરાશકર્તા પસંદ કરો.';return;}
+ try{
+  const r=ref(database,'subscriptions/'+uid),snap=await get(r),old=snap.val()||{};
+  const now=Date.now(),base=Math.max(now,Number(old.expiresAt||0)),expiresAt=base+days*86400000;
+  const u=await get(ref(database,'userAccounts/'+uid)),account=u.val()||{};
+  const record={uid,email:account.email||'',active:true,expiresAt,updatedAt:now,lastPaymentAt:now,lastAmount:amount,paymentMethod:$('subMethod').value,paymentNote:$('subNote').value.trim(),planDays:days};
+  await set(r,record);
+  $('subMessage').textContent='સભ્યપદ સફળતાપૂર્વક સક્રિય / વધારવામાં આવ્યું.';showSubscriptionInfo(record);
+  $('subAmount').value='';$('subNote').value='';
+ }catch(e){$('subMessage').textContent='ભૂલ: '+e.message+' — Firebase Rules તપાસો.';}
+};
+window.deactivateSubscription=async function(){
+ if(!isAdminUser()){$('subMessage').textContent='માત્ર અધિકૃત સંચાલક માટે.';return;}
+ const uid=$('adminUserSelect').value;if(!uid){$('subMessage').textContent='વપરાશકર્તા પસંદ કરો.';return;}
+ if(!confirm('શું આ વપરાશકર્તાનું સભ્યપદ બંધ કરવું છે?'))return;
+ try{const r=ref(database,'subscriptions/'+uid),snap=await get(r),old=snap.val()||{};old.uid=uid;old.active=false;old.updatedAt=Date.now();await set(r,old);$('subMessage').textContent='સભ્યપદ બંધ કરવામાં આવ્યું.';showSubscriptionInfo(old);}
+ catch(e){$('subMessage').textContent='ભૂલ: '+e.message;}
+};
 window.loadAdminUsers=async function(){
  const msg=$('adminUserMessage'),sel=$('adminUserSelect');
  if(!auth.currentUser||auth.currentUser.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){msg.textContent='માત્ર અધિકૃત સંચાલક માટે.';return;}
@@ -290,6 +332,7 @@ window.loadAdminUsers=async function(){
   const arr=Object.values(users).filter(x=>x&&x.uid&&x.email);
   sel.innerHTML='<option value="">વપરાશકર્તા પસંદ કરો</option>'+arr.map(x=>`<option value="${esc(x.uid)}">${esc(x.email)}</option>`).join('');
   msg.textContent=arr.length+' વપરાશકર્તા મળ્યા.';
+  $('subscriptionInfo').innerHTML='';$('subMessage').textContent='';
  }catch(e){msg.textContent='યાદી વાંચવામાં ભૂલ: '+e.message+' (Firebase Database Rules તપાસો)';}
 };
 window.viewAdminUserData=async function(){
@@ -299,6 +342,7 @@ window.viewAdminUserData=async function(){
  msg.textContent='ડેટા લોડ થઈ રહ્યો છે...';
  try{
   const snap=await get(ref(database,'milkData/'+uid)),d=snap.val()||{};
+  const subSnap=await get(ref(database,'subscriptions/'+uid));showSubscriptionInfo(subSnap.val());
   const cs=d.customers||[],ms=d.milk||[],ps=d.payments||[];
   const cname=id=>(cs.find(c=>c.id===id)||{}).name||'-';
   const sumMilk=ms.reduce((a,x)=>a+(+x.qty||0),0),sumMoney=ms.reduce((a,x)=>a+(+x.total||0),0),paid=ps.reduce((a,x)=>a+(+x.amount||0),0);
@@ -342,7 +386,7 @@ window.logoutUser=async function(){
   }
 };
 
-onAuthStateChanged(auth, user=>{
+onAuthStateChanged(auth, async user=>{
  // કોઈપણ 새 auth સ્થિતિ આવે ત્યારે અગાઉનો listener બંધ કરો.
  if(stopMilkDataListener){
    stopMilkDataListener();
@@ -367,6 +411,18 @@ onAuthStateChanged(auth, user=>{
  document.querySelector('main').style.display='';
 
  const isAdmin=!!(user.email && user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
+ if(!isAdmin){
+  try{
+   const subSnap=await get(ref(database,'subscriptions/'+user.uid)),sub=subSnap.val();
+   if(!auth.currentUser||auth.currentUser.uid!==user.uid)return;
+   if(!sub||sub.active!==true||Number(sub.expiresAt||0)<=Date.now()){
+    $('authGate').style.display='flex';
+    $('authMessage').textContent='તમારું સભ્યપદ સક્રિય નથી અથવા સમય પૂર્ણ થયો છે. કૃપા કરીને સંચાલકનો સંપર્ક કરો.';
+    $('loginEmail').value=user.email||'';
+    await signOut(auth);return;
+   }
+  }catch(e){$('authGate').style.display='flex';$('authMessage').textContent='સભ્યપદ તપાસી શકાયું નથી: '+e.message;await signOut(auth);return;}
+ }
  $('adminNavButton').style.display=isAdmin?'inline-block':'none';
  $('adminCreatePanel').style.display='';
  if(!isAdmin && $('adminCreatePanel').classList.contains('active')){
