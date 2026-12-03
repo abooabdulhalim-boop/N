@@ -233,6 +233,7 @@ th{background:#eaf3ee;color:#176b3a}
 <div class="actions">
 <button class="primary" onclick="makeReport()">રિપોર્ટ બનાવો</button>
 <button class="gray" onclick="shareReport()">📤 શેર કરો</button>
+ <button class="primary" onclick="printReport()">🖨️ રિપોર્ટ પ્રિન્ટ / PDF</button>
 </div>
 </div>
 <div class="card">
@@ -672,6 +673,13 @@ function makeReport(){
  $('reportBox').innerHTML=`<div class="summary"><div>કુલ દૂધ<div class="big">${total.toFixed(2)} L</div></div><div>ગાયનું દૂધ<div class="big">${cow.toFixed(2)} L</div></div><div>ભેંસનું દૂધ<div class="big">${buffalo.toFixed(2)} L</div></div><div>કુલ રકમ<div class="big">₹${amount.toFixed(2)}</div></div></div>
 <table><thead><tr><th>તારીખ</th><th>ગ્રાહક</th><th>સમય</th><th>પ્રકાર</th><th>વાસણ</th><th>લિટર</th><th>રકમ</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.date}</td><td>${esc(cname(x.customerId))}</td><td>${x.time}</td><td>${x.type}</td><td>${x.container}</td><td>${x.qty.toFixed(2)}</td><td>₹${x.total.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
 }
+
+window.printReport=function(){
+  // પસંદ કરેલી તારીખો અને ગ્રાહક પ્રમાણે તાજો રિપોર્ટ તૈયાર કરીને પ્રિન્ટ ખોલો.
+  makeReport();
+  window.print();
+};
+
 render();
 renderDues();
 
