@@ -156,7 +156,16 @@ th{background:#eaf3ee;color:#176b3a}
 <main>
 <section id="home" class="page active">
 <div class="card">
-<h2>🥛 દૂધ વ્યવસ્થાપન</h2>
+<h2>🏷️ તમારી ડેરીનું નામ</h2>
+<p>અહીં તમારી ડેરીનું મનપસંદ નામ લખો. આ નામ તમારા ડેશબોર્ડ અને રિપોર્ટમાં દેખાશે.</p>
+<div class="grid">
+<label>ડેરીનું નામ<input id="dairyNameInput" maxlength="60" placeholder="ઉદાહરણ: શ્રી કૃષ્ણ ડેરી"></label>
+</div>
+<div class="actions"><button class="primary" onclick="saveDairyName()">નામ સાચવો</button></div>
+<p id="dairyNameMessage" role="status" aria-live="polite"></p>
+</div>
+<div class="card">
+<h2 id="homeDairyTitle">🥛 દૂધ વ્યવસ્થાપન</h2>
 <div class="summary">
 <div>ગ્રાહકો<div class="big" id="sCustomers">0</div></div>
 <div>આજનું કુલ દૂધ<div class="big" id="sToday">0.00 L</div></div>
@@ -339,7 +348,7 @@ const secondaryApp = initializeApp(firebaseConfig, "Secondary");
 const secondaryAuth = getAuth(secondaryApp);
 
 const KEY='gujaratiMilkManagementV1';
-let db={customers:[],milk:[],payments:[]};
+let db={customers:[],milk:[],payments:[],dairyName:''};
 let dbReady=false;
 let stopMilkDataListener=null;
 
@@ -547,13 +556,14 @@ onAuthStateChanged(auth, async user=>{
    if(!auth.currentUser || auth.currentUser.uid!==signedInUid) return;
    const remote=snap.val();
    if(remote){
-     db={customers:remote.customers||[],milk:remote.milk||[],payments:remote.payments||[]};
+     db={customers:remote.customers||[],milk:remote.milk||[],payments:remote.payments||[],dairyName:remote.dairyName||''};
    }else{
      try{
        const old=JSON.parse(localStorage.getItem(KEY)||'null');
-       db=old||{customers:[],milk:[],payments:[]};
+       db=old||{customers:[],milk:[],payments:[],dairyName:''};
+        if(!('dairyName' in db)) db.dairyName='';
      }catch(_){
-       db={customers:[],milk:[],payments:[]};
+       db={customers:[],milk:[],payments:[],dairyName:''};
      }
      set(dataRef,db).catch(e=>console.error('Firebase initial save:',e));
    }
@@ -576,6 +586,25 @@ function save(){
   set(ref(database,'milkData/'+auth.currentUser.uid),db)
     .then(()=>render())
     .catch(e=>alert('ડેટા સાચવવામાં ભૂલ: '+e.message));
+}
+function saveDairyName(){
+  const name=$('dairyNameInput').value.trim();
+  if(!name){alert('કૃપા કરીને તમારી ડેરીનું નામ લખો.');return;}
+  if(name.length>60){alert('ડેરીનું નામ વધુમાં વધુ 60 અક્ષરનું રાખો.');return;}
+  db.dairyName=name;
+  save();
+  updateDairyBranding();
+  $('dairyNameMessage').textContent='તમારી ડેરીનું નામ સફળતાપૂર્વક સાચવાયું.';
+}
+function updateDairyBranding(){
+  const name=(db.dairyName||'').trim();
+  const title=name||'દૂધ વ્યવસ્થાપન';
+  const headerTitle=document.querySelector('header h1');
+  if(headerTitle) headerTitle.textContent=title;
+  const homeTitle=$('homeDairyTitle');
+  if(homeTitle) homeTitle.textContent='🥛 '+title;
+  const input=$('dairyNameInput');
+  if(input && input.value!==name) input.value=name;
 }
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(id,btn){
@@ -664,13 +693,13 @@ function shareReport(){
     if(!c.phone){alert('આ ગ્રાહકનો મોબાઇલ નંબર નોંધાયેલો નથી.');return;}
     let phone=c.phone.replace(/\D/g,'');
     if(phone.length===10) phone='91'+phone;
-    let text=`દૂધ વ્યવસ્થાપન\nગ્રાહક: ${c.name}\nકુલ રકમ: ₹${total.toFixed(2)}\nજમા રકમ: ₹${paid.toFixed(2)}\nબાકી રકમ: ₹${due.toFixed(2)}`;
+    let text=`${db.dairyName||'દૂધ વ્યવસ્થાપન'}\nગ્રાહક: ${c.name}\nકુલ રકમ: ₹${total.toFixed(2)}\nજમા રકમ: ₹${paid.toFixed(2)}\nબાકી રકમ: ₹${due.toFixed(2)}`;
     let wa='https://wa.me/'+phone+'?text='+encodeURIComponent(text);
     window.open(wa,'_blank');
     return;
   }
 
-  let text='દૂધ વ્યવસ્થાપન - બાકી રકમનો અહેવાલ\n\n';
+  let text=(db.dairyName||'દૂધ વ્યવસ્થાપન')+' - બાકી રકમનો અહેવાલ\n\n';
   let any=false;
   db.customers.forEach(c=>{
     let total=db.milk.filter(x=>x.customerId===c.id&&(!from||x.date>=from)&&(!to||x.date<=to))
@@ -697,7 +726,7 @@ function makeReport(){
  const selectedCustomer=cid?db.customers.find(c=>c.id===cid):null;
  const paidAmount=db.payments.filter(p=>(!from||p.date>=from)&&(!to||p.date<=to)&&(!cid||p.customerId===cid)).reduce((a,p)=>a+(Number(p.amount)||0),0);
  const balance=Math.max(0,amount-paidAmount);
- $('reportBox').innerHTML=`<div class="print-report-title"><h2>દૂધ વ્યવસ્થાપન — રિપોર્ટ</h2><p>સમયગાળો: ${esc(from||'શરૂઆતથી')} થી ${esc(to||'આજ સુધી')} ${selectedCustomer?' | ગ્રાહક: '+esc(selectedCustomer.name):' | બધા ગ્રાહકો'}</p></div>
+ $('reportBox').innerHTML=`<div class="print-report-title"><h2>${esc(db.dairyName||'દૂધ વ્યવસ્થાપન')} — રિપોર્ટ</h2><p>સમયગાળો: ${esc(from||'શરૂઆતથી')} થી ${esc(to||'આજ સુધી')} ${selectedCustomer?' | ગ્રાહક: '+esc(selectedCustomer.name):' | બધા ગ્રાહકો'}</p></div>
 <div class="summary"><div>કુલ દૂધ<div class="big">${total.toFixed(2)} L</div></div><div>ગાયનું દૂધ<div class="big">${cow.toFixed(2)} L</div></div><div>ભેંસનું દૂધ<div class="big">${buffalo.toFixed(2)} L</div></div><div>દૂધની કુલ રકમ<div class="big">₹${amount.toFixed(2)}</div></div><div>જમા રકમ<div class="big">₹${paidAmount.toFixed(2)}</div></div><div>બાકી રકમ<div class="big">₹${balance.toFixed(2)}</div></div></div>
 <table><thead><tr><th>તારીખ</th><th>ગ્રાહક</th><th>સમય</th><th>પ્રકાર</th><th>વાસણ</th><th>લિટર</th><th>રકમ</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.date}</td><td>${esc(cname(x.customerId))}</td><td>${x.time}</td><td>${x.type}</td><td>${x.container}</td><td>${x.qty.toFixed(2)}</td><td>₹${x.total.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
 }
@@ -712,6 +741,7 @@ render();
 renderDues();
 
 
+window.saveDairyName=saveDairyName;
 window.showPage=showPage;
 window.addCustomer=addCustomer;
 window.deleteCustomer=deleteCustomer;
@@ -727,3 +757,4 @@ window.makeReport=makeReport;
 
 </body>
 </html>
+
